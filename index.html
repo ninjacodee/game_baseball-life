@@ -1,0 +1,3904 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>⚾ 野球人生ゲーム 3D版 v5 超豪華版</title>
+<style>
+:root{
+  --bg1:#79d0ff;
+  --bg2:#edf9ff;
+  --panel:rgba(7,18,30,.78);
+  --line:rgba(255,255,255,.14);
+  --text:#eef8ff;
+  --muted:#b7c9d8;
+  --gold1:#ffe277;
+  --gold2:#ff9e1f;
+  --good:#80f0a5;
+  --bad:#ff7d7d;
+  --pro:#55aaff;
+  --social:#50d88a;
+  --indie:#b37cff;
+  --biz:#ffb24b;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{
+  height:100%;
+  overflow:hidden;
+  background:linear-gradient(180deg,var(--bg1),var(--bg2));
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+canvas{display:block;position:fixed;inset:0;z-index:0}
+
+/* UI */
+.ui{
+  position:fixed;inset:0;z-index:10;pointer-events:none;
+  display:grid;grid-template-columns:310px 1fr 340px;gap:14px;padding:14px;
+}
+.panel{
+  pointer-events:auto;
+  background:var(--panel);
+  color:var(--text);
+  border:1px solid var(--line);
+  border-radius:18px;
+  backdrop-filter:blur(12px);
+  box-shadow:0 12px 30px rgba(0,0,0,.24);
+}
+.left,.right{display:flex;flex-direction:column;gap:12px;align-self:start}
+.centerTop{display:flex;justify-content:center;align-items:start}
+.titleCard{padding:14px 18px;min-width:350px;text-align:center}
+.gameTitle{font-size:24px;font-weight:900;letter-spacing:.04em;color:var(--gold1)}
+.subtitle{font-size:11px;color:var(--muted);margin-top:4px}
+
+.sec{
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);font-weight:800;align-self:flex-start
+}
+
+/* Dice */
+.diceCard{padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.diceStage{perspective:800px;width:112px;height:112px}
+.dice{
+  width:88px;height:88px;position:relative;transform-style:preserve-3d;
+  transform:rotateX(-28deg) rotateY(35deg);margin:12px auto 0;
+  transition:transform .95s cubic-bezier(.2,.8,.2,1)
+}
+.face{
+  position:absolute;inset:0;background:#fff;border:3px solid #d9d9d9;border-radius:18px;
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  padding:9px;box-shadow:inset 0 0 10px rgba(0,0,0,.08)
+}
+.pip{width:12px;height:12px;border-radius:50%;background:#111;align-self:center;justify-self:center}
+.f1{transform:translateZ(44px)}.f6{transform:rotateY(180deg) translateZ(44px)}
+.f3{transform:rotateY(90deg) translateZ(44px)}.f4{transform:rotateY(-90deg) translateZ(44px)}
+.f5{transform:rotateX(90deg) translateZ(44px)}.f2{transform:rotateX(-90deg) translateZ(44px)}
+.diceNum{
+  font-size:44px;font-weight:900;line-height:1;color:#ffce43;
+  text-shadow:0 2px 12px rgba(255,180,0,.4)
+}
+.btn{
+  width:100%;padding:14px 16px;border:none;border-radius:14px;cursor:pointer;
+  background:linear-gradient(135deg,var(--gold1),var(--gold2));color:#492600;
+  font-weight:900;font-size:16px;box-shadow:0 8px 18px rgba(255,174,35,.25);
+  transition:.18s transform,.18s filter
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.42;cursor:default;transform:none;filter:none}
+
+/* Players */
+.playersCard{padding:14px}
+.pList{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.pRow{
+  display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:10px;transition:.2s
+}
+.pRow.active{outline:2px solid rgba(255,208,78,.7);background:rgba(255,208,78,.11)}
+.chip{width:15px;height:15px;border-radius:50%;flex:0 0 auto;border:2px solid rgba(255,255,255,.9)}
+.pMain{flex:1;min-width:0}
+.pName{font-size:13px;font-weight:900}
+.pMeta{font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap}
+.badge{font-size:10px;border-radius:20px;padding:2px 7px;font-weight:800;background:rgba(255,255,255,.1)}
+
+/* Info */
+.infoCard{padding:14px;font-size:11.5px;line-height:1.75}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.lg{padding:7px 9px;border-radius:11px;background:rgba(255,255,255,.07);font-size:11px;font-weight:800}
+
+/* Status/Log */
+.statusCard{padding:14px}
+.statusLine{font-size:13px;font-weight:800;line-height:1.65}
+.logCard{padding:14px;max-height:48vh;display:flex;flex-direction:column}
+.logBody{margin-top:9px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1}
+.logBody::-webkit-scrollbar{width:4px}
+.logBody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:999px}
+.logItem{
+  font-size:11.5px;line-height:1.55;padding:8px 10px;border-radius:11px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.05)
+}
+.good{color:var(--good);font-weight:900}
+.bad{color:var(--bad);font-weight:900}
+.gold{color:#ffd66e;font-weight:900}
+.spc{color:#caa8ff;font-weight:900}
+
+/* Rank */
+.rankCard{padding:14px}
+.rankList{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.rankItem{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:12px
+}
+
+/* Hint */
+.hint{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+  background:rgba(7,18,30,.75);backdrop-filter:blur(10px);color:#fff;
+  border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:10px 16px;
+  font-size:12px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:10
+}
+
+/* Toast */
+.toast{
+  position:fixed;left:50%;top:88px;transform:translateX(-50%) translateY(-18px);
+  background:rgba(7,18,30,.88);color:#fff;border:1px solid rgba(255,255,255,.13);
+  border-radius:16px;padding:13px 18px;min-width:260px;text-align:center;
+  opacity:0;pointer-events:none;transition:.24s;
+  box-shadow:0 10px 28px rgba(0,0,0,.28);font-weight:900;font-size:14px;z-index:50
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Popup */
+.evtOverlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.64);backdrop-filter:blur(7px);
+  display:flex;align-items:center;justify-content:center;z-index:220;
+  opacity:0;pointer-events:none;transition:.28s
+}
+.evtOverlay.show{opacity:1;pointer-events:all}
+.evtCard{
+  background:rgba(7,18,30,.97);border:1.5px solid rgba(255,255,255,.16);
+  border-radius:24px;padding:28px 24px;max-width:390px;width:92%;text-align:center;
+  transform:scale(.84) translateY(18px);transition:.32s cubic-bezier(.22,1,.36,1);
+  box-shadow:0 18px 52px rgba(0,0,0,.55)
+}
+.evtOverlay.show .evtCard{transform:scale(1) translateY(0)}
+.evtCard.tp-bigplus{border-color:#22dd66;box-shadow:0 18px 52px rgba(0,0,0,.55),0 0 28px rgba(20,200,80,.2)}
+.evtCard.tp-plus{border-color:#44bb77}
+.evtCard.tp-minus{border-color:#cc4444;box-shadow:0 18px 52px rgba(0,0,0,.55),0 0 20px rgba(200,40,40,.18)}
+.evtCard.tp-bigminus{border-color:#ee2020;box-shadow:0 18px 52px rgba(0,0,0,.55),0 0 32px rgba(220,20,20,.28)}
+.evtCard.tp-special{border-color:#9944dd;box-shadow:0 18px 52px rgba(0,0,0,.55),0 0 24px rgba(140,60,220,.22)}
+.evtCard.tp-social{border-color:#ff8800;box-shadow:0 18px 52px rgba(0,0,0,.55),0 0 22px rgba(220,120,0,.2)}
+.evtCard.tp-salary{border-color:#cc9900}
+.evtCard.tp-minigame{border-color:#3399ff;box-shadow:0 18px 52px rgba(0,0,0,.55),0 0 24px rgba(30,120,255,.22)}
+.evtIcon{font-size:58px;line-height:1;margin-bottom:10px}
+.evtTitle{font-size:22px;font-weight:900;color:#fff;margin-bottom:6px}
+.evtDesc{font-size:12.8px;color:var(--muted);margin-bottom:10px;line-height:1.7;white-space:pre-line}
+.evtAmt{font-size:36px;font-weight:900;margin:8px 0}
+.evtExtra{font-size:11px;color:var(--muted);margin:4px 0 8px;white-space:pre-line}
+.evtBtn{
+  padding:13px 36px;border:none;border-radius:13px;cursor:pointer;
+  background:linear-gradient(135deg,var(--gold1),var(--gold2));color:#492600;
+  font-weight:900;font-size:15px;margin-top:6px;
+  box-shadow:0 4px 16px rgba(255,160,0,.28);transition:.15s
+}
+.evtBtn:hover{filter:brightness(1.08)}
+.evtBtn.green{background:linear-gradient(135deg,#22cc66,#148844);color:#fff;box-shadow:0 4px 16px rgba(20,180,80,.3)}
+.evtBtn.red{background:linear-gradient(135deg,#cc2222,#881111);color:#fff;box-shadow:0 4px 16px rgba(180,20,20,.3)}
+.evtBtn.purple{background:linear-gradient(135deg,#8833cc,#4a1188);color:#fff}
+
+/* minigame */
+.mgWrap{display:none}
+
+/* ========== TITLE SCREEN ========== */
+#titleScreen{
+  position:fixed;inset:0;z-index:100;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#001a33 0%,#002d55 40%,#001a22 100%);
+  overflow-y:auto;
+}
+#titleScreen.hide{
+  animation:titleFadeOut .6s ease forwards;
+  pointer-events:none;
+}
+@keyframes titleFadeOut{to{opacity:0;transform:scale(1.04)}}
+
+.ts-stadium{
+  font-size:clamp(60px,12vw,110px);
+  line-height:1;
+  filter:drop-shadow(0 0 32px rgba(100,200,255,.5));
+  animation:stadiumFloat 3s ease-in-out infinite;
+}
+@keyframes stadiumFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+.ts-title{
+  font-size:clamp(22px,5vw,42px);
+  font-weight:900;
+  letter-spacing:.1em;
+  background:linear-gradient(135deg,#ffe277,#ff9e1f,#ffe277);
+  background-size:200%;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:goldShine 2.5s linear infinite;
+  margin-top:10px;
+}
+@keyframes goldShine{0%{background-position:0%}100%{background-position:200%}}
+
+.ts-sub{
+  font-size:clamp(11px,2.2vw,15px);
+  color:#7ec4ff;
+  letter-spacing:.2em;
+  margin-top:6px;
+  font-weight:600;
+}
+
+.ts-routes{
+  display:flex;gap:10px;margin:24px 0 20px;flex-wrap:wrap;justify-content:center;
+}
+.ts-route{
+  padding:8px 16px;border-radius:20px;font-size:13px;font-weight:800;
+  border:1.5px solid rgba(255,255,255,.2);
+  backdrop-filter:blur(6px);
+}
+
+.ts-startBtn{
+  padding:16px 52px;
+  border:none;border-radius:50px;cursor:pointer;
+  background:linear-gradient(135deg,#ffe277,#ff9e1f);
+  color:#492600;font-weight:900;font-size:18px;
+  box-shadow:0 8px 32px rgba(255,160,0,.4),0 0 0 0 rgba(255,200,0,.4);
+  animation:btnPulse 2s ease-in-out infinite;
+  transition:.15s transform;
+  letter-spacing:.06em;
+}
+.ts-startBtn:hover{transform:scale(1.05)}
+.ts-startBtn:active{transform:scale(.97)}
+@keyframes btnPulse{
+  0%,100%{box-shadow:0 8px 32px rgba(255,160,0,.4),0 0 0 0 rgba(255,200,0,.4)}
+  50%{box-shadow:0 8px 32px rgba(255,160,0,.5),0 0 0 14px rgba(255,200,0,0)}
+}
+
+.ts-howBtn{
+  margin-top:12px;
+  background:none;border:1.5px solid rgba(255,255,255,.3);
+  color:#b7d8ff;font-size:14px;font-weight:700;
+  padding:10px 36px;border-radius:50px;cursor:pointer;
+  transition:.15s;
+}
+.ts-howBtn:hover{border-color:rgba(255,255,255,.6);color:#fff}
+
+/* ゲーム説明モーダル */
+#howModal{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,.75);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:.25s;
+  padding:16px;
+}
+#howModal.show{opacity:1;pointer-events:all}
+.how-card{
+  background:rgba(7,18,30,.96);
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:22px;
+  padding:28px 24px;
+  max-width:480px;width:100%;
+  max-height:88vh;overflow-y:auto;
+  color:#eef8ff;
+}
+.how-card h2{font-size:20px;font-weight:900;color:#ffe277;margin-bottom:16px;text-align:center}
+.how-section{margin-bottom:16px}
+.how-section h3{font-size:13px;font-weight:900;color:#7ec4ff;letter-spacing:.1em;margin-bottom:6px;text-transform:uppercase}
+.how-section p{font-size:13px;line-height:1.75;color:#cde0f0}
+.how-route{display:flex;align-items:center;gap:10px;margin:5px 0;font-size:13px}
+.how-route-badge{padding:3px 10px;border-radius:10px;font-size:11px;font-weight:800;white-space:nowrap}
+.how-close{
+  width:100%;padding:12px;border:none;border-radius:14px;
+  background:linear-gradient(135deg,#ffe277,#ff9e1f);
+  color:#492600;font-weight:900;font-size:15px;cursor:pointer;margin-top:8px;
+}
+.mgTrack{
+  width:100%;height:56px;background:rgba(255,255,255,.07);border-radius:10px;
+  border:1px solid rgba(255,255,255,.15);position:relative;overflow:hidden;
+  margin:10px 0
+}
+.mgZone{
+  position:absolute;top:5px;bottom:5px;background:rgba(100,240,140,.18);
+  border:2px solid #44dd88;border-radius:6px
+}
+.mgBall{
+  position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;
+  background:radial-gradient(circle at 36% 36%,#fff,#ddd);border-radius:50%;
+  border:2px solid #bbb;box-shadow:2px 2px 8px rgba(0,0,0,.35);
+  font-size:19px;display:flex;align-items:center;justify-content:center
+}
+.mgHitBtn{
+  width:100%;margin-top:8px;padding:15px;border:none;border-radius:12px;cursor:pointer;
+  background:linear-gradient(135deg,#ee3333,#991111);color:#fff;
+  font-weight:900;font-size:18px;letter-spacing:2px;animation:pulseRed 1s ease-in-out infinite
+}
+@keyframes pulseRed{
+  0%,100%{box-shadow:0 4px 20px rgba(200,30,30,.35)}
+  50%{box-shadow:0 4px 32px rgba(200,30,30,.7)}
+}
+.mgHitBtn:active{transform:scale(.95)}
+.mgRes{font-size:36px;font-weight:900;min-height:44px;text-align:center;margin:6px 0;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+@keyframes popIn{
+  0%{transform:scale(.4) rotate(-8deg);opacity:0}
+  70%{transform:scale(1.14) rotate(2deg)}
+  100%{transform:scale(1);opacity:1}
+}
+.mgRes.anim{animation:popIn .4s ease forwards}
+
+/* stop bar */
+.stopBar{
+  position:fixed;bottom:0;left:0;right:0;z-index:160;
+  background:linear-gradient(to top,rgba(7,18,30,.98),rgba(7,18,30,.93));
+  border-top:1.5px solid rgba(100,180,255,.3);
+  padding:14px 18px 20px;
+  transform:translateY(100%);transition:.34s cubic-bezier(.22,1,.36,1);
+  display:flex;flex-direction:column;gap:10px
+}
+.stopBar.show{transform:translateY(0)}
+.stopPreview{
+  display:flex;align-items:center;gap:13px;padding:12px 14px;
+  background:rgba(255,255,255,.06);border-radius:14px;border:1px solid rgba(255,255,255,.1)
+}
+.spIcon{font-size:32px;flex:0 0 auto}
+.spInfo{flex:1}
+.spName{font-size:15px;font-weight:900;color:#fff}
+.spDesc{font-size:11.5px;color:var(--muted);margin-top:2px}
+.spAmt{font-size:19px;font-weight:900;margin-top:3px}
+.stopBtn{
+  padding:14px;border:none;border-radius:13px;cursor:pointer;
+  background:linear-gradient(135deg,#3a8fee,#1a5fcc);color:#fff;
+  font-weight:900;font-size:15px;box-shadow:0 4px 16px rgba(30,90,220,.3)
+}
+
+/* mobile */
+@media(max-width:1060px){
+  .ui{
+    grid-template-columns:1fr;
+    grid-template-rows:1fr auto auto;
+    gap:8px;
+    padding:8px;
+    align-items:end;
+    pointer-events:none;
+  }
+  .left,.right,.centerTop{max-width:760px;width:100%;justify-self:center;margin-left:auto;margin-right:auto}
+  /* タイトルを非表示にしてマップ上部を広く */
+  .centerTop{display:none}
+  .hint{display:none}
+  .playersCard,.infoCard,.rankCard,.statusCard{display:none}
+
+  /* ── サイコロ＋ボタン: 画面最下部に小さく */
+  .left{
+    position:fixed;left:50%;right:auto;bottom:6px;z-index:40;
+    display:grid;grid-template-columns:1fr;gap:6px;align-self:end;
+    width:calc(100% - 16px);max-width:760px;
+    transform:translateX(-50%);
+  }
+  .diceCard{
+    flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:center;
+    gap:10px;padding:8px 12px;
+  }
+  .diceCard .sec{display:none}
+  .diceStage{width:56px;height:56px;flex:0 0 auto}
+  .dice{width:46px;height:46px}
+  .face{border-radius:10px;padding:5px;border-width:2px}
+  .pip{width:7px;height:7px}
+  .f1{transform:translateZ(23px)}.f6{transform:rotateY(180deg) translateZ(23px)}
+  .f3{transform:rotateY(90deg) translateZ(23px)}.f4{transform:rotateY(-90deg) translateZ(23px)}
+  .f5{transform:rotateX(90deg) translateZ(23px)}.f2{transform:rotateX(-90deg) translateZ(23px)}
+  .diceNum{font-size:28px;flex:0 0 auto}
+  .btn{flex:1;padding:10px 12px;font-size:14px;border-radius:10px}
+
+  /* ── ステータス＋ログ: 画面下部、サイコロの上 */
+  .right{
+    position:fixed;left:50%;right:auto;bottom:78px;z-index:35;gap:6px;
+    width:calc(100% - 16px);max-width:760px;
+    transform:translateX(-50%);
+  }
+  .statusCard{padding:8px 10px}
+  .statusLine{font-size:11px}
+  .logCard{max-height:14vh;padding:8px}
+  .logItem{font-size:10px;padding:5px 7px}
+
+  /* イベントカード */
+  .evtCard{max-width:92vw}
+
+  /* ストップバー */
+  .stopBar{padding:10px 12px 14px}
+
+  /* ── スマホ専用プレイヤーパネル（画面上部固定）*/
+  #mobilePlayersBar{
+    display:flex;
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    height:56px;
+    align-items:center;
+    background:rgba(8,18,34,0.88);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid rgba(100,160,255,0.25);
+    padding:0 8px;
+    gap:4px;
+    overflow-x:auto;
+    pointer-events:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  #mobilePlayersBar::-webkit-scrollbar{display:none}
+  .mPRow{
+    display:flex;align-items:center;gap:4px;
+    background:rgba(255,255,255,0.06);
+    border-radius:7px;padding:3px 6px;
+    flex:0 0 auto;min-width:110px;
+    height:42px;
+    border:1px solid rgba(255,255,255,0.08);
+    transition:background .2s;
+  }
+  .mPRow.active{
+    background:rgba(100,180,255,0.18);
+    border-color:rgba(100,180,255,0.45);
+  }
+  .mChip{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .mPInfo{display:flex;flex-direction:column;gap:0px;min-width:0}
+  .mPName{font-size:9px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mPMoney{font-size:10px;font-weight:900;color:#ffd040}
+  .mPRoute{font-size:8px;color:rgba(200,220,255,0.7);white-space:nowrap}
+}
+
+/* スマホ横向き: さらにコンパクトに */
+@media(max-width:1060px) and (orientation:landscape){
+  .right{bottom:60px}
+  .logCard{max-height:10vh}
+  .statusLine{font-size:10px}
+}
+
+/* デスクトップではスマホバーを非表示 */
+@media(min-width:1061px){
+  #mobilePlayersBar{display:none!important}
+}
+
+/* ── セーブ/ロード・BGMバー */
+#saveBar{
+  position:fixed;top:10px;right:10px;z-index:60;
+  display:flex;gap:6px;align-items:center;
+}
+.saveBtn{
+  background:rgba(20,35,60,.85);border:1px solid rgba(100,160,255,.35);
+  color:#aaccff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:10px;
+  cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,border-color .2s;
+  white-space:nowrap;
+}
+.saveBtn:hover{background:rgba(40,70,120,.9);border-color:rgba(100,180,255,.6)}
+.saveBtn.bgm-on{color:#ffe277;border-color:rgba(255,220,80,.5)}
+
+/* スマホ: saveBarをmobilePlayersBarの直下(top:56px)に配置 */
+@media(max-width:1060px){
+  #saveBar{
+    top:56px;
+    right:0;
+    left:0;
+    height:34px;
+    gap:0;
+    border-bottom:1px solid rgba(100,160,255,0.15);
+    background:rgba(5,12,26,0.92);
+    backdrop-filter:blur(6px);
+    padding:0 6px;
+    justify-content:flex-end;
+    align-items:center;
+  }
+  /* TURNSTATUS枠（左端） */
+  #saveBarStatus{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    flex:1 1 auto;
+    min-width:0;
+    padding:0 6px 0 2px;
+    border-right:1px solid rgba(100,160,255,0.2);
+    margin-right:4px;
+    height:100%;
+    overflow:hidden;
+  }
+  #saveBarTurn{
+    font-size:9px;font-weight:900;color:#fff;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    line-height:1.2;
+  }
+  #saveBarPhase{
+    font-size:8px;color:rgba(180,210,255,0.7);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    line-height:1.2;
+    margin-top:1px;
+  }
+  .saveBtn{
+    font-size:11px;
+    padding:3px 8px;
+    border-radius:7px;
+    border-color:transparent;
+    background:transparent;
+    height:26px;
+  }
+  .saveBtn:hover{background:rgba(40,70,120,.7);border-color:rgba(100,180,255,.4)}
+}
+/* デスクトップでは非表示 */
+@media(min-width:1061px){
+  #saveBarStatus{display:none}
+}
+
+/* ── 結果画面オーバーレイ */
+#resultScreen{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(0,5,18,.92);backdrop-filter:blur(8px);
+  display:none;flex-direction:column;align-items:center;justify-content:flex-start;
+  overflow-y:auto;padding:24px 16px 40px;
+}
+#resultScreen.show{display:flex}
+.rs-title{font-size:28px;font-weight:900;color:#ffe277;letter-spacing:.06em;margin-bottom:4px;text-shadow:0 0 20px rgba(255,220,80,.5)}
+.rs-sub{font-size:13px;color:#6a9ac4;margin-bottom:20px}
+.rs-podium{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px;margin-bottom:20px}
+.rs-row{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  border-radius:14px;padding:12px 16px;
+}
+.rs-row.rank1{background:rgba(255,210,50,.1);border-color:rgba(255,210,50,.4)}
+.rs-row.rank2{background:rgba(180,190,200,.08);border-color:rgba(180,190,200,.3)}
+.rs-row.rank3{background:rgba(200,130,50,.08);border-color:rgba(200,130,50,.3)}
+.rs-medal{font-size:26px;flex:0 0 auto}
+.rs-info{flex:1;min-width:0}
+.rs-name{font-size:15px;font-weight:800;color:#e8f0ff}
+.rs-title-txt{font-size:12px;color:#a0b8d8;margin-top:1px}
+.rs-money{font-size:18px;font-weight:900;color:#ffd040;text-align:right}
+.rs-btns{display:flex;gap:12px;margin-bottom:24px}
+.rs-btn{
+  padding:14px 28px;font-size:15px;font-weight:900;border-radius:14px;cursor:pointer;
+  border:none;letter-spacing:.05em;transition:transform .15s,opacity .15s;
+}
+.rs-btn:hover{transform:scale(1.05);opacity:.9}
+.rs-btn.retry{background:linear-gradient(135deg,#1a5fff,#0a3ccc);color:#fff;box-shadow:0 4px 20px rgba(20,80,255,.4)}
+.rs-btn.totitle{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#aaccff}
+.rs-btn.rs-share{
+  background:#000;border:1.5px solid #fff;color:#fff;
+  font-size:14px;font-weight:900;padding:12px 28px;
+  border-radius:14px;cursor:pointer;letter-spacing:.04em;
+  transition:transform .15s,opacity .15s;margin-bottom:16px;
+  display:flex;align-items:center;gap:6px;justify-content:center;
+}
+.rs-btn.rs-share:hover{background:#111;transform:scale(1.04)}
+
+/* ── 歴代ランキング */
+.rs-ranking{width:100%;max-width:420px}
+.rs-ranking-title{font-size:16px;font-weight:800;color:#ffe277;margin-bottom:10px;text-align:center}
+.rs-rank-table{width:100%;border-collapse:collapse}
+.rs-rank-table th{font-size:11px;color:#5a8ab0;padding:4px 8px;border-bottom:1px solid rgba(100,150,200,.2);text-align:left}
+.rs-rank-table td{font-size:12px;color:#c0d4e8;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.05)}
+.rs-rank-table tr:first-child td{color:#ffe277;font-weight:800}
+.rs-rank-empty{text-align:center;color:#4a6a8a;font-size:13px;padding:16px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}
+</script>
+</head>
+<body>
+
+<!-- ========== TITLE SCREEN ========== -->
+<div id="titleScreen">
+  <div class="ts-stadium">🏟</div>
+  <div class="ts-title">⚾ 野球人生ゲーム</div>
+  <div class="ts-sub">3D BOARD GAME</div>
+
+  <div class="ts-routes">
+    <div class="ts-route" style="background:rgba(85,170,255,.15);color:#7ec4ff;border-color:#3d6fff55">🏟 プロ野球<br><small style="font-weight:400;font-size:11px">ハイリスク・ハイリターン</small></div>
+    <div class="ts-route" style="background:rgba(80,216,138,.15);color:#7ef29a;border-color:#2ecc7155">🏢 社会人野球<br><small style="font-weight:400;font-size:11px">安定・着実</small></div>
+    <div class="ts-route" style="background:rgba(179,124,255,.15);color:#caa8ff;border-color:#9b59b655">⚡ 独立リーグ<br><small style="font-weight:400;font-size:11px">ミドルリスク</small></div>
+    <div class="ts-route" style="background:rgba(255,178,75,.15);color:#ffcf8e;border-color:#f39c1255">💼 起業・指導<br><small style="font-weight:400;font-size:11px">ハイリスク・ハイリターン</small></div>
+  </div>
+
+  <button class="ts-startBtn" id="tsStartBtn">⚾ ゲームスタート</button>
+  <button class="ts-howBtn" id="tsHowBtn">📖 ゲームの説明</button>
+
+  <div style="margin-top:24px;font-size:11px;color:#4a7a9b;letter-spacing:.08em">4人対戦 / PC・スマホ対応</div>
+</div>
+
+<!-- ========== セーブ/ロード・BGMバー ========== -->
+<div id="saveBar">
+  <div id="saveBarStatus">
+    <div id="saveBarTurn">あなたの番です</div>
+    <div id="saveBarPhase">高校野球で能力を伸ばそう！</div>
+  </div>
+  <button class="saveBtn" id="bgmBtn">🔇 BGM</button>
+  <button class="saveBtn" id="saveBtn2">💾 セーブ</button>
+  <button class="saveBtn" id="loadBtn2">📂 ロード</button>
+</div>
+
+<!-- ========== 結果画面 ========== -->
+<div id="resultScreen">
+  <div class="rs-title">🏆 ゲーム終了！</div>
+  <div class="rs-sub">お疲れ様でした！最終結果発表</div>
+  <div class="rs-podium" id="rsPodium"></div>
+  <div class="rs-btns">
+    <button class="rs-btn retry" id="rsRetryBtn">🔄 もう一回</button>
+    <button class="rs-btn totitle" id="rsTitleBtn">🏠 タイトルへ</button>
+  </div>
+  <button class="rs-btn rs-share" id="rsShareBtn">𝕏 結果をシェア</button>
+  <div class="rs-ranking">
+    <div class="rs-ranking-title">👑 歴代ランキング TOP10</div>
+    <div id="rsRankingBody"></div>
+  </div>
+</div>
+
+<div id="app"></div>
+
+<!-- ========== HOW TO PLAY MODAL ========== -->
+<div id="howModal">
+  <div class="how-card">
+    <h2>📖 ゲームの説明</h2>
+
+    <div class="how-section">
+      <h3>🎯 目的</h3>
+      <p>サイコロを振ってマスを進み、引退時の<strong style="color:#ffe277">総資産ランキング1位</strong>を目指すボードゲームです。</p>
+    </div>
+
+    <div class="how-section">
+      <h3>📋 ゲームの流れ</h3>
+      <p>① <strong style="color:#7ec4ff">高校フェーズ（25マス）</strong>でサイコロを振り、能力値を蓄積<br>
+      ② 高校卒業時に能力値＋運で<strong style="color:#ffe277">進路が決定</strong><br>
+      ③ 選んだルートで<strong style="color:#7ef29a">75マス</strong>を進んでゴールへ<br>
+      ④ 全員ゴール後、<strong style="color:#ffcf8e">総資産で順位決定</strong></p>
+    </div>
+
+    <div class="how-section">
+      <h3>🛤 4つのルート</h3>
+      <div class="how-route"><span class="how-route-badge" style="background:#1a3a6a;color:#7ec4ff">🏟 プロ野球</span><span style="color:#cde0f0">能力値11以上。夢の舞台。年俸は高いが戦力外も怖い</span></div>
+      <div class="how-route"><span class="how-route-badge" style="background:#1a3a2a;color:#7ef29a">🏢 社会人</span><span style="color:#cde0f0">能力値7〜10。安定収入。大きな波はないが堅実</span></div>
+      <div class="how-route"><span class="how-route-badge" style="background:#2a1a3a;color:#caa8ff">⚡ 独立</span><span style="color:#cde0f0">能力値3〜6。スカウト狙い。トライアウトで逆転も</span></div>
+      <div class="how-route"><span class="how-route-badge" style="background:#3a2a1a;color:#ffcf8e">💼 起業</span><span style="color:#cde0f0">能力値2以下。IPO成功で億万長者。倒産もある</span></div>
+    </div>
+
+    <div class="how-section">
+      <h3>🎲 操作方法</h3>
+      <p><strong style="color:#7ec4ff">PC：</strong>左ドラッグ＝移動 / 右ドラッグ＝回転 / ホイール＝ズーム<br>
+      <strong style="color:#7ef29a">スマホ：</strong>1本指＝移動 / 2本指ピンチ＝ズーム / 2本指ツイスト＝回転</p>
+    </div>
+
+    <div class="how-section">
+      <h3>🏆 引退称号</h3>
+      <p>ゴール時の資産に応じて称号が贈られます。<br>
+      <strong style="color:#ffe277">⭐ メジャーリーガー級</strong>（30億以上）は全体の約3%の超レア称号！</p>
+    </div>
+
+    <button class="how-close" id="howCloseBtn">とじる</button>
+  </div>
+</div>
+
+<!-- スマホ専用プレイヤーステータスバー（上部固定）-->
+<div id="mobilePlayersBar"></div>
+
+<div class="evtOverlay" id="evtOverlay">
+  <div class="evtCard" id="evtCard">
+    <div class="evtIcon" id="evtIcon">⚾</div>
+    <div class="evtTitle" id="evtTitle">イベント</div>
+    <div class="evtDesc" id="evtDesc"></div>
+    <div class="evtAmt" id="evtAmt" style="display:none"></div>
+    <div class="evtExtra" id="evtExtra" style="display:none"></div>
+    <div class="mgWrap" id="mgWrap">
+      <div class="mgTrack" id="mgTrack">
+        <div class="mgZone" id="mgZone"></div>
+        <div class="mgBall" id="mgBall">⚾</div>
+      </div>
+      <div class="mgRes" id="mgRes"></div>
+      <button class="mgHitBtn" id="mgHitBtn">打つ！</button>
+    </div>
+    <button class="evtBtn" id="evtBtn">OK！</button>
+  </div>
+</div>
+
+<div class="stopBar" id="stopBar">
+  <div style="font-size:11px;font-weight:900;color:rgba(100,180,255,.8);letter-spacing:.12em">📍 マス確認 — イベント発動前に内容を確認！</div>
+  <div class="stopPreview">
+    <div class="spIcon" id="spIcon">⚾</div>
+    <div class="spInfo">
+      <div class="spName" id="spName">-</div>
+      <div class="spDesc" id="spDesc"></div>
+      <div class="spAmt" id="spAmt"></div>
+    </div>
+  </div>
+  <button class="stopBtn" id="stopBtn">▶ 次へ</button>
+</div>
+
+<div class="ui">
+  <div class="left">
+    <div class="panel diceCard">
+      <div class="sec">Dice</div>
+      <div class="diceStage"><div class="dice" id="dice3d"></div></div>
+      <div class="diceNum" id="diceNum">-</div>
+      <button class="btn" id="rollBtn">🎲 サイコロを振る</button>
+    </div>
+
+    <div class="panel playersCard">
+      <div class="sec">Players</div>
+      <div class="pList" id="pList"></div>
+    </div>
+
+    <div class="panel infoCard">
+      <div class="sec">進路ルール</div>
+      高校(25マス)終了時、能力値で進路が決定！
+      <div class="legend">
+        <div class="lg" style="color:#7ec4ff">S(11+): 🏟 プロ野球<br><small style="font-weight:400;color:var(--muted)">高年俸 / ハイリスク</small></div>
+        <div class="lg" style="color:#7ef29a">A(7〜10): 🏢 社会人野球<br><small style="font-weight:400;color:var(--muted)">安定 / 着実成長</small></div>
+        <div class="lg" style="color:#caa8ff">B(3〜6): ⚡ 独立リーグ<br><small style="font-weight:400;color:var(--muted)">逆転 / ギャンブル</small></div>
+        <div class="lg" style="color:#ffcf8e">C(〜2): 💼 起業・指導<br><small style="font-weight:400;color:var(--muted)">上振れ最強 / 乱高下</small></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="centerTop">
+    <div class="panel titleCard">
+      <div class="gameTitle">⚾ 野球人生ゲーム 3D版 v5</div>
+      <div class="subtitle">超豪華版 / 4ルート常時表示 / 巨大イベント札 / 高校能力分散 / 結婚・投資・ドラフト・FA・IPO</div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="panel statusCard">
+      <div class="sec">Turn Status</div>
+      <div class="statusLine" id="turnLabel">あなたの番です</div>
+      <div class="statusLine" id="phaseLabel" style="font-size:12px;color:var(--muted);margin-top:4px">高校野球で能力を伸ばそう！</div>
+    </div>
+
+    <div class="panel rankCard">
+      <div class="sec">資産ランキング</div>
+      <div class="rankList" id="rankList"></div>
+    </div>
+
+    <div class="panel logCard">
+      <div class="sec">Game Log</div>
+      <div class="logBody" id="logBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="hint">左ドラッグ：移動 ／ 右ドラッグ：回転 ／ ホイール：ズーム</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* =========================================================
+   THREE SETUP
+========================================================= */
+const app = document.getElementById('app');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x88d4ff);
+scene.fog = new THREE.Fog(0x88d4ff, 85, 230);
+
+const camera = new THREE.PerspectiveCamera(46, innerWidth/innerHeight, .1, 500);
+camera.position.set(0, 52, 68);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+app.appendChild(renderer.domElement);
+
+const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || ('ontouchstart' in window && navigator.maxTouchPoints > 1);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(45,0,15);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * .47;
+controls.minDistance = 20;
+controls.maxDistance = 220;
+controls.enablePan = true;
+
+if(isMobile){
+  // ── スマホ: 1本指=パン、2本指=ズーム+回転
+  controls.touches = {
+    ONE: THREE.TOUCH.PAN,
+    TWO: THREE.TOUCH.DOLLY_ROTATE
+  };
+  controls.mouseButtons = {
+    LEFT: THREE.MOUSE.PAN,
+    MIDDLE: THREE.MOUSE.DOLLY,
+    RIGHT: THREE.MOUSE.ROTATE
+  };
+  controls.enableRotate = true;
+  controls.panSpeed    = 1.0;
+  controls.zoomSpeed   = 1.2;
+  controls.rotateSpeed = 0.5;  // スマホは少し控えめに
+} else {
+  // ── PC: 左ドラッグ=移動、右ドラッグ=回転、ホイール=ズーム
+  controls.touches = {
+    ONE: THREE.TOUCH.PAN,
+    TWO: THREE.TOUCH.DOLLY_PAN
+  };
+  controls.mouseButtons = {
+    LEFT: THREE.MOUSE.PAN,
+    MIDDLE: THREE.MOUSE.DOLLY,
+    RIGHT: THREE.MOUSE.ROTATE
+  };
+  controls.enableRotate = true;
+  controls.panSpeed     = 1.2;
+  controls.rotateSpeed  = 0.7;
+  controls.zoomSpeed    = 1.2;
+}
+
+// ── スマホでマップ操作時に画面遷移しないよう制御
+renderer.domElement.style.touchAction = 'none';
+renderer.domElement.addEventListener('touchstart', e=>{ e.preventDefault(); }, {passive:false});
+renderer.domElement.addEventListener('touchmove',  e=>{ e.preventDefault(); }, {passive:false});
+renderer.domElement.addEventListener('touchend',   e=>{ e.preventDefault(); }, {passive:false});
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x558844, 1.22));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(26, 42, 18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-140; sun.shadow.camera.right=140;
+sun.shadow.camera.top=140;  sun.shadow.camera.bottom=-140;
+scene.add(sun);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(360,340),
+  new THREE.MeshStandardMaterial({color:0x5bad58, roughness:.95})
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const boardGroup = new THREE.Group();
+scene.add(boardGroup);
+
+/* =========================================================
+   HELPERS
+========================================================= */
+const CELL_H = 0.30; // = TILE_H
+const cellMeshList = [];
+const labelSprites = [];
+
+function mat(color){
+  return new THREE.MeshStandardMaterial({color, roughness:.72, metalness:.04});
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function makeTextSprite(text,color='#fff',bg='rgba(5,15,28,.94)',border='#fff'){
+  const c=document.createElement('canvas');
+  c.width=640; c.height=200;
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+
+  // 背景
+  ctx.fillStyle=bg;
+  roundRect(ctx,8,8,624,184,28);
+  ctx.fill();
+  ctx.strokeStyle=border;
+  ctx.lineWidth=7;
+  roundRect(ctx,8,8,624,184,28);
+  ctx.stroke();
+
+  // テキストを2行に分割（6文字以上は2行）
+  ctx.shadowColor='rgba(0,0,0,.98)';
+  ctx.shadowBlur=16;
+  ctx.fillStyle=color;
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  if(text.length<=5){
+    ctx.font='900 64px system-ui';
+    ctx.fillText(text,320,100);
+  } else if(text.length<=8){
+    ctx.font='900 54px system-ui';
+    ctx.fillText(text,320,100);
+  } else {
+    // 2行
+    const mid=Math.ceil(text.length/2);
+    const line1=text.slice(0,mid), line2=text.slice(mid);
+    ctx.font='900 46px system-ui';
+    ctx.fillText(line1,320,70);
+    ctx.fillText(line2,320,138);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  const material = new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false});
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(7.2,2.25,1);
+  sprite.userData = {canvas:c,ctx,texture:tex,text};
+  labelSprites.push(sprite);
+  return sprite;
+}
+function updateTextSprite(sprite,text,color='#fff',bg='rgba(5,15,28,.94)',border='#fff'){
+  if(!sprite) return;
+  const {canvas:c,ctx,texture:tex} = sprite.userData;
+  ctx.clearRect(0,0,c.width,c.height);
+
+  ctx.fillStyle=bg;
+  roundRect(ctx,12,12,496,126,24);
+  ctx.fill();
+
+  ctx.strokeStyle=border;
+  ctx.lineWidth=6;
+  roundRect(ctx,12,12,496,126,24);
+  ctx.stroke();
+
+  ctx.shadowColor='rgba(0,0,0,.95)';
+  ctx.shadowBlur=14;
+  ctx.fillStyle=color;
+  ctx.font='900 48px system-ui';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(text,260,75);
+
+  tex.needsUpdate = true;
+  sprite.userData.text = text;
+}
+// ── セル色を少し明るくする（暗い色は読みにくいため）
+function brightenColor(hex){
+  const r=(hex>>16)&0xff, g=(hex>>8)&0xff, b=hex&0xff;
+  const boost=40;
+  const nr=Math.min(255,r+boost), ng=Math.min(255,g+boost), nb=Math.min(255,b+boost);
+  return (nr<<16)|(ng<<8)|nb;
+}
+
+// ── テキスト用背景が明るいか判定して文字色を決定
+function autoTextColor(hex){
+  const r=(hex>>16)&0xff, g=(hex>>8)&0xff, b=hex&0xff;
+  // 相対輝度
+  const lum=0.299*r+0.587*g+0.114*b;
+  return lum>155 ? '#1a1a2e' : '#ffffff';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  人生ゲーム式「正方形タイル＋矢印道路」システム
+//  ・タイルを離して配置、間に方向矢印入りの道路をつなぐ
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const TILE_S   = 4.4;    // タイルの一辺
+const TILE_H   = 0.32;   // タイルの高さ
+const TILE_GAP = 2.4;    // タイル間の道路部分（矢印が入る幅）
+const STEP     = TILE_S + TILE_GAP;  // グリッドステップ
+
+// ── 色ユーティリティ
+function hexToRgb(hex){ return {r:(hex>>16)&0xff, g:(hex>>8)&0xff, b:hex&0xff}; }
+function hexStr(hex){ return '#'+hex.toString(16).padStart(6,'0'); }
+
+// ── 正方形タイル上面テクスチャ
+function makeTileTex(icon, name, cellColor, moneyVal){
+  const SZ = 512;
+  const cv = document.createElement('canvas');
+  cv.width = SZ; cv.height = SZ;
+  const ctx = cv.getContext('2d');
+
+  const {r,g,b} = hexToRgb(cellColor);
+  const bgR=Math.min(255,Math.round(r*0.32+255*0.68));
+  const bgG=Math.min(255,Math.round(g*0.32+255*0.68));
+  const bgB=Math.min(255,Math.round(b*0.32+255*0.68));
+
+  function rrPath(x,y,w,h,rv){
+    ctx.beginPath();
+    ctx.moveTo(x+rv,y); ctx.lineTo(x+w-rv,y);
+    ctx.arcTo(x+w,y,x+w,y+rv,rv);
+    ctx.lineTo(x+w,y+h-rv); ctx.arcTo(x+w,y+h,x+w-rv,y+h,rv);
+    ctx.lineTo(x+rv,y+h); ctx.arcTo(x,y+h,x,y+h-rv,rv);
+    ctx.lineTo(x,y+rv); ctx.arcTo(x,y,x+rv,y,rv);
+    ctx.closePath();
+  }
+
+  const RAD = 55;
+  ctx.shadowColor='rgba(0,0,0,0.35)';
+  ctx.shadowBlur=18; ctx.shadowOffsetY=6;
+  ctx.fillStyle=`rgb(${bgR},${bgG},${bgB})`;
+  rrPath(4,4,SZ-8,SZ-8,RAD); ctx.fill();
+  ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+
+  const gl=ctx.createLinearGradient(0,0,0,SZ);
+  gl.addColorStop(0,'rgba(255,255,255,0.38)');
+  gl.addColorStop(0.45,'rgba(255,255,255,0)');
+  gl.addColorStop(1,'rgba(0,0,0,0.18)');
+  ctx.fillStyle=gl; rrPath(4,4,SZ-8,SZ-8,RAD); ctx.fill();
+
+  ctx.strokeStyle=hexStr(cellColor);
+  ctx.lineWidth=16;
+  rrPath(10,10,SZ-20,SZ-20,RAD-4); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.55)';
+  ctx.lineWidth=6;
+  rrPath(20,20,SZ-40,SZ-40,RAD-10); ctx.stroke();
+
+  // ── テキスト（白アウトラインで読みやすく）
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const chars=[...name].length;
+  const cx=SZ*0.5;
+
+  // moneyがある場合は3段レイアウト、ない場合は2段
+  const hasMoney = (moneyVal !== undefined && moneyVal !== null && moneyVal !== 0);
+  const moneyStr = hasMoney ? (moneyVal>0?'+':'')+
+    (Math.abs(moneyVal)>=10000?(moneyVal/10000).toFixed(0)+'億':
+     Math.abs(moneyVal)>=1000?(moneyVal/100).toFixed(0)+'百万':moneyVal+'万')+'円' : '';
+
+  function drawText(text, x, y, size, color='#0a0a0a', strokeColor='rgba(255,255,255,1.0)', strokeW=14){
+    ctx.font=`900 ${size}px system-ui`;
+    ctx.lineWidth=strokeW;
+    ctx.strokeStyle=strokeColor;
+    ctx.lineJoin='round';
+    ctx.strokeText(text,x,y);
+    ctx.fillStyle=color;
+    ctx.fillText(text,x,y);
+  }
+
+  if(!hasMoney){
+    // 2段: アイコン上・テキスト下
+    const iconY = chars<=4 ? SZ*0.30 : SZ*0.25;
+    const textY = chars<=4 ? SZ*0.68 : SZ*0.60;
+    ctx.font=`${Math.round(SZ*(chars<=4?0.26:0.20))}px system-ui`;
+    ctx.fillText(icon||'⚾', cx, iconY);
+    if(chars<=4){
+      drawText(name, cx, textY, Math.round(SZ*0.20));
+    } else {
+      const cpl=chars<=6?3:chars<=9?4:5;
+      const lines=[];
+      for(let i=0;i<chars;i+=cpl) lines.push([...name].slice(i,i+cpl).join(''));
+      const n=lines.length;
+      const fs=Math.round(n<=2?SZ*0.168:SZ*0.138);
+      const lh=n<=2?SZ*0.188:SZ*0.155;
+      const sy=textY-(n-1)*lh*0.5;
+      lines.forEach((ln,li)=>drawText(ln,cx,sy+li*lh,fs));
+    }
+  } else {
+    // 3段: アイコン上・テキスト中・金額下
+    ctx.font=`${Math.round(SZ*0.18)}px system-ui`;
+    ctx.fillText(icon||'⚾', cx, SZ*0.20);
+    const cpl=chars<=4?99:chars<=6?3:chars<=9?4:5;
+    const lines=chars<=4?[name]:[];
+    if(chars>4) for(let i=0;i<chars;i+=cpl) lines.push([...name].slice(i,i+cpl).join(''));
+    const n=lines.length;
+    const fs=Math.round(n<=1?SZ*0.155:n<=2?SZ*0.140:SZ*0.120);
+    const lh=fs*1.18;
+    const centerY=SZ*0.50;
+    const sy=centerY-(n-1)*lh*0.5;
+    lines.forEach((ln,li)=>drawText(ln,cx,sy+li*lh,fs));
+    // 金額（赤or青）
+    const mColor = moneyVal>=0?'#cc2200':'#0044cc';
+    drawText(moneyStr, cx, SZ*0.82, Math.round(SZ*0.142), mColor, 'rgba(255,255,255,0.9)', 7);
+  }
+
+  return new THREE.CanvasTexture(cv);
+}
+
+// ── タイル間をつなぐ矢印付き道路テクスチャ
+// Three.js BoxGeometry上面: flipY=true(デフォルト)
+//   テクスチャV=0(上端) → ローカル-Z方向
+//   テクスチャV=1(下端) → ローカル+Z方向 = 進行方向(atan2で合わせた)
+// → 下向き▼(V=1側に先端)を描けばa→b方向を指す
+function makeArrowTex(roadColor){
+  const W=256, H=256;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const ctx=cv.getContext('2d');
+
+  const {r,g,b}=hexToRgb(roadColor);
+  const br=Math.max(0,Math.round(r*0.50)), bg2=Math.max(0,Math.round(g*0.50)), bb=Math.max(0,Math.round(b*0.50));
+  ctx.fillStyle=`rgb(${br},${bg2},${bb})`;
+  ctx.fillRect(0,0,W,H);
+
+  // 中央破線
+  ctx.strokeStyle='rgba(255,255,255,0.45)';
+  ctx.lineWidth=5;
+  ctx.setLineDash([20,15]);
+  ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // ▼下向き矢印: 軸(上) → 三角先端(下=V=1=進行方向)
+  const cx2=W/2;
+  const shaftTop  = H*0.18;  // 軸の上端
+  const shaftBot  = H*0.60;  // 軸の下端 / 三角の上辺
+  const shaftW    = W*0.13;
+  const tipY      = H*0.85;  // 三角の先端（下=進行方向）
+  const triW      = W*0.38;  // 三角の横幅
+
+  // 軸
+  ctx.fillStyle='rgba(255,255,255,0.78)';
+  ctx.fillRect(cx2 - shaftW*0.5, shaftTop, shaftW, shaftBot - shaftTop);
+
+  // 三角（▼）
+  ctx.fillStyle='rgba(255,255,255,0.93)';
+  ctx.beginPath();
+  ctx.moveTo(cx2 - triW*0.5, shaftBot);  // 左上
+  ctx.lineTo(cx2 + triW*0.5, shaftBot);  // 右上
+  ctx.lineTo(cx2, tipY);                  // 下の先端（進行方向）
+  ctx.closePath();
+  ctx.fill();
+
+  return new THREE.CanvasTexture(cv);
+}
+
+// ── タイル間の道路セグメント（方向矢印付き）を配置
+//    a→b の方向で矢印が向く
+function placeRoadSegment(ax, az, bx, bz, roadColor){
+  const dx=bx-ax, dz=bz-az;
+  const fullDist=Math.hypot(dx,dz);
+  if(fullDist<0.3) return;
+
+  const roadLen = fullDist - TILE_S;
+  if(roadLen < 0.5) return;
+
+  // BoxGeometryの上面: テクスチャU=右→3D+X, テクスチャV=下→3D+Z
+  // グループをY軸回転 angle=atan2(dx,dz) すると、
+  // ローカル+Z方向が (dx,dz) 向きになる
+  // テクスチャ上(V=0)→ローカル-Z方向 = a方向 → そのまま逆
+  // 矢印テクスチャは「上(Y=0)が先端」なので、
+  // メッシュをZ軸で180度回転してV=0を+Z(進行)側に向ける
+  const angle = Math.atan2(dx, dz);
+  const midX = (ax+bx)*0.5, midZ = (az+bz)*0.5;
+
+  const RW = TILE_S * 0.72;
+  const RH = TILE_H * 0.6;
+
+  const tex = makeArrowTex(roadColor);
+  tex.flipY = true; // デフォルトのまま（flipY=trueでV=0が3D+Z寄り）
+  const topM = new THREE.MeshBasicMaterial({map:tex});
+  const sideC = Math.max(0, roadColor - 0x222222);
+  const sideM = mat(sideC);
+  const mats  = [sideM,sideM,topM,sideM,sideM,sideM];
+
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(RW, RH, roadLen), mats);
+  mesh.receiveShadow = true;
+  // メッシュ自体をX軸0, Y軸0, Z軸0で配置（回転はグループで担う）
+  const g = new THREE.Group();
+  g.add(mesh);
+  g.rotation.y = angle;
+  g.position.set(midX, RH*0.5, midZ);
+  boardGroup.add(g);
+}
+
+// ── タイル列から道路セグメントをまとめて生成
+function buildRoadSegments(cells, roadColor){
+  for(let i=0;i<cells.length-1;i++){
+    placeRoadSegment(cells[i].x, cells[i].z, cells[i+1].x, cells[i+1].z, roadColor);
+  }
+}
+
+// ── 正方形タイル1枚を配置
+function placeTile(id, x, z, color, meta={}){
+  const tex  = makeTileTex(meta.evIcon||'⚾', meta.evName||'', color, meta.evMoney);
+  const topM = new THREE.MeshBasicMaterial({map:tex});
+  const sideM= mat(color);
+  const mats = [sideM,sideM,topM,sideM,sideM,sideM];
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(TILE_S,TILE_H,TILE_S), mats);
+  mesh.castShadow=true; mesh.receiveShadow=true;
+  const g=new THREE.Group();
+  g.add(mesh);
+  g.position.set(x, TILE_H/2, z);
+  boardGroup.add(g);
+  const cell={id, x, z, mesh:g, ring:null, ...meta};
+  cellMeshList.push(cell);
+  return cell;
+}
+
+// ── 互換関数
+function makeCell(id,x,z,color,meta={}){ return placeTile(id,x,z,color,meta); }
+function addRoad(){}
+function addJoint(){}
+function addConnector(){}
+
+// ── drawRoadBase（接続部用・簡略版）
+function drawRoadBase(pts, roadColor){
+  // buildRoadSegments に統一したので空
+}
+
+// ── 2点間の単純な接続帯（分岐道路用）
+function drawBridgeRoad(ax, az, bx, bz, roadColor, widthScale=1.0){
+  const dx=bx-ax, dz=bz-az, dist=Math.hypot(dx,dz);
+  if(dist<0.5) return;
+  const W=TILE_S*0.60*widthScale;
+  const H=TILE_H*0.55;
+  const {r,g,b}=hexToRgb(roadColor);
+  const dr=Math.max(0,r-40), dg=Math.max(0,g-40), db=Math.max(0,b-40);
+  const darkColor=(dr<<16)|(dg<<8)|db;
+  const rm=new THREE.MeshStandardMaterial({color:darkColor, roughness:.8, metalness:.02});
+  const seg=new THREE.Mesh(new THREE.BoxGeometry(W, H, dist), rm);
+  seg.position.set((ax+bx)*0.5, H*0.5, (az+bz)*0.5);
+  seg.rotation.y=Math.atan2(dx,dz);
+  seg.receiveShadow=true;
+  boardGroup.add(seg);
+}
+function addTree(x,z,s=1){
+  const g=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.22*s,.85*s,8), mat(0x7b4e2c));
+  trunk.position.y=.42*s; trunk.castShadow=true; g.add(trunk);
+  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.6*s,16,16), mat(0x2ea844));
+  leaf.position.y=1.22*s; leaf.castShadow=true; g.add(leaf);
+  g.position.set(x,0,z); boardGroup.add(g);
+}
+function addBuilding(x,z,w,d,h,color){
+  const g=new THREE.Group();
+  const base=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color));
+  base.position.y=h/2; base.castShadow=true; base.receiveShadow=true; g.add(base);
+  for(let iy=0;iy<Math.max(2,Math.floor(h*1.4));iy++){
+    for(let ix=0;ix<Math.max(2,Math.floor(w*1.9));ix++){
+      const win=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.03),
+        new THREE.MeshStandardMaterial({color:0xcdf5ff,emissive:0x88ddff,emissiveIntensity:.2}));
+      win.position.set(-w/2+.3+ix*.38, Math.min(h-.3,.38+iy*.38), d/2+.02);
+      g.add(win);
+    }
+  }
+  g.position.set(x,0,z);
+  boardGroup.add(g);
+}
+function addBillboard(text,color,x,z,y=2.3){
+  const c=document.createElement('canvas'); c.width=620; c.height=180;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='rgba(8,18,34,.94)';
+  roundRect(ctx,8,8,604,164,22); ctx.fill();
+  ctx.strokeStyle=color; ctx.lineWidth=6;
+  roundRect(ctx,8,8,604,164,22); ctx.stroke();
+  ctx.fillStyle=color;
+  ctx.font='900 52px system-ui';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,310,90);
+  const tex=new THREE.CanvasTexture(c);
+  const pl=new THREE.Mesh(
+    new THREE.PlaneGeometry(6.2,1.8),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false})
+  );
+  pl.position.set(x,y,z);
+  boardGroup.add(pl);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  盤面座標設計
+//
+//  [高校エリア]        [分岐ゾーン]   [各ルートエリア]
+//  5列×5行の蛇行  →  HS終点から     12列×7行の蛇行
+//  左側に配置          分岐道路       右側4本に分かれる
+//
+//  高校: STEP=4.9 で5列 → 幅約24
+//  高校の右端 x ≈ -28 がHS終点
+//  分岐ゾーン x: -28 → -8 （幅20の橋）
+//  ルート開始 x = -8 から右へ12列
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// 高校: 5列×5行、左側に配置
+// 行方向=Z軸（下へ）、列方向=X軸（右へ）
+// 蛇行: 偶数行→左から右、奇数行→右から左
+const HS_ANCHOR_X = -68;  // 高校左端X
+const HS_ANCHOR_Z = -12;  // 高校上端Z (中心寄り)
+const HS_COLS = 5;
+
+function hsPt(i){
+  const row = Math.floor(i/HS_COLS);
+  const col = i % HS_COLS;
+  const c = row%2===0 ? col : HS_COLS-1-col;
+  return {
+    x: HS_ANCHOR_X + c * STEP,
+    z: HS_ANCHOR_Z + row * STEP
+  };
+}
+
+// HS終点（idx=24）の座標を先に計算しておく
+// row=4(偶数)→ c=4 → x=HS_ANCHOR_X+4*STEP
+const _HS_END_X = HS_ANCHOR_X + 4*STEP;  // ≈ -68+19.6 = -48.4
+const _HS_END_Z = HS_ANCHOR_Z + 4*STEP;  // ≈ -12+19.6 = +7.6
+
+// 分岐ゾーン中間点X（高校終点とルート入口の中間）
+const _BRANCH_X = _HS_END_X + STEP*2;   // 高校終点の少し右
+
+// ルート: 12列×7行（75マス使用）
+// 高校の右側に4本横並び
+const RT_ANCHOR_X = _HS_END_X + STEP*4; // ルート左端X ≈ -29
+const RT_COLS = 12;
+
+// 各ルートのZ中心（4本を均等に縦に並べる）
+// 1ルートのZ幅: 6行×STEP=6×6.8=40.8 → ルート間ギャップ最低10必要
+// pro→social→indie→biz の順、各中心間を55以上離す
+const ROUTE_Z = {
+  pro:    -72,   // pro: -72 〜 -31
+  social: -18,   // social: -18 〜 +23   (gap: -31 → -18 = 13)
+  indie:   36,   // indie:  +36 〜 +77   (gap: +23 → +36 = 13)
+  biz:     90    // biz:    +90 〜 +131  (gap: +77 → +90 = 13)
+};
+
+function _routePt(rz, i){
+  const row = Math.floor(i/RT_COLS);
+  const col = i % RT_COLS;
+  const c = row%2===0 ? col : RT_COLS-1-col;
+  return {
+    x: RT_ANCHOR_X + c*STEP,
+    z: rz + row*STEP
+  };
+}
+function routePtPro(i)   { return _routePt(ROUTE_Z.pro,    i); }
+function routePtSocial(i){ return _routePt(ROUTE_Z.social,  i); }
+function routePtIndie(i) { return _routePt(ROUTE_Z.indie,   i); }
+function routePtBiz(i)   { return _routePt(ROUTE_Z.biz,     i); }
+
+const CC={
+  hsNorm:0xffe355, hsStart:0x44dd88, hsEnd:0xffcc22,
+  pro:0x4aa8ff, social:0x44cc7a, indie:0xaa7aee, biz:0xff9c3a,
+  rtStart:0x55ddaa, rtGoal:0xffd040
+};
+
+const ROUTE_DEFS=[
+  {key:'pro',  name:'🏟 プロ野球',  color:CC.pro,   roadColor:0x3d6fff, lc:'#7ec4ff', border:'#7ec4ff', pt:routePtPro},
+  {key:'social',name:'🏢 社会人野球',color:CC.social,roadColor:0x2ecc71, lc:'#7ef29a', border:'#7ef29a', pt:routePtSocial},
+  {key:'indie', name:'⚡ 独立リーグ',color:CC.indie, roadColor:0x9b59b6, lc:'#caa8ff', border:'#caa8ff', pt:routePtIndie},
+  {key:'biz',   name:'💼 起業・指導',color:CC.biz,   roadColor:0xf39c12, lc:'#ffcf8e', border:'#ffcf8e', pt:routePtBiz},
+];
+
+const routeCells={pro:[],social:[],indie:[],biz:[]};
+const hsCells=[];
+
+
+/* =========================================================
+   EVENTS
+========================================================= */
+const HS_EVENTS = [
+  {txt:"監督から特打指導",icon:"🎯",desc:"名監督の直接指導でバッティングフォームが大きく改善した！"},
+  {txt:"甲子園満塁ホームラン",icon:"🏟",desc:"全国の舞台で満塁ホームラン！スカウト陣が目を輝かせる！"},
+  {txt:"地方大会優勝",icon:"🏆",desc:"チームを引っ張り地方大会制覇！全国への切符を手にした！"},
+  {txt:"守備ミス",icon:"🧤",desc:"大事な場面でエラー…次の試合で取り返す糧にしよう"},
+  {txt:"寝坊して怒られる",icon:"⏰",desc:"朝練に遅刻して監督にがっつり叱られた。気を引き締めよう"},
+  {txt:"筋トレ成功",icon:"💪",desc:"毎朝の筋トレが実を結び、球速とパワーが向上した！"},
+  {txt:"スカウト視察",icon:"👀",desc:"プロのスカウトが練習を視察。プレッシャーの中でアピール成功！"},
+  {txt:"恋愛イベント",icon:"💘",desc:"気になる相手ができた。浮ついた気持ちで集中力が少し落ちる…"},
+  {txt:"SNSバズ",icon:"📱",desc:"プレー動画がSNSで大バズり！一気に注目選手へ！"},
+  {txt:"キャプテン任命",icon:"⭐",desc:"監督からキャプテンに任命された！責任感が能力を底上げする"},
+  {txt:"雨天中止",icon:"🌧",desc:"大事な試合が雨天中止。調整が狂い調子が落ちた"},
+  {txt:"フォーム改造",icon:"📈",desc:"思い切ってフォームを改造！試行錯誤の末に一段階上のレベルへ"},
+  {txt:"怪我で離脱",icon:"🩹",desc:"ふくらはぎの肉離れで数週間離脱。リハビリで悔しい日々…"},
+  {txt:"サヨナラヒット",icon:"⚾",desc:"9回裏にサヨナラヒット！ヒーロー体験が自信に変わる"},
+  {txt:"強豪校に勝利",icon:"🔥",desc:"県内最強校を撃破！自分たちの実力を証明した一戦！"},
+  {txt:"全国ニュース掲載",icon:"📰",desc:"全国紙にプレーが掲載！一躍注目選手として認知される"},
+  {txt:"ファン増加",icon:"👏",desc:"地元での人気急上昇。ファンの声援がプレーを後押し！"},
+  {txt:"監督激怒",icon:"😡",desc:"態度が悪いと監督に怒鳴られた。反省して出直しだ…"},
+  {txt:"寮生活",icon:"🏠",desc:"集団生活でチームワークが向上。野球漬けの日々が実力を育む"},
+  {txt:"補欠スタート",icon:"😢",desc:"ベンチスタート続きで悔しい…でもその悔しさが原動力に"},
+  {txt:"スタメン復帰",icon:"💥",desc:"猛練習でスタメンを奪還！チームに欠かせない存在になった"},
+  {txt:"打撃覚醒",icon:"🚀",desc:"スイングのコツを掴み打率が急上昇！才能が開花した"},
+  {txt:"守備名手",icon:"🧤",desc:"難しいゴロを連続好捕！守備の要として認められた"},
+  {txt:"体力アップ",icon:"🏃",desc:"オフシーズンの走り込みで持久力が格段に向上した！"},
+  {txt:"ライバル出現",icon:"⚡",desc:"強力なライバルが転校してきた。競争が激化して成長加速！"},
+  {txt:"スカウト評価UP",icon:"📈",desc:"スカウトレポートで高評価。プロへの道が見えてきた！"},
+  {txt:"夏の大会",icon:"🌞",desc:"炎天下の激闘。全力を出し切ったが消耗も激しかった"},
+  {txt:"冬トレーニング",icon:"❄️",desc:"極寒の中の走り込みと素振り。基礎体力が着実に上がる"},
+  {txt:"自主練習",icon:"⚾",desc:"誰もいない早朝グラウンドで黙々と練習。積み重ねが力になる"},
+  {txt:"メンタル強化",icon:"🧠",desc:"スポーツ心理士のセミナーを受講。試合での集中力が向上した"},
+  {txt:"遠征試合",icon:"🚌",desc:"強豪が集まる遠征大会に参加。レベルの高い試合で大きく成長"},
+  {txt:"試験勉強",icon:"📚",desc:"試験期間で練習が減少。学力はアップしたが野球感覚が鈍る"},
+  {txt:"OB指導",icon:"🎓",desc:"元プロ選手のOBが特別指導！プロの技術を直接学ぶ貴重な機会"},
+  {txt:"テレビ取材",icon:"📺",desc:"地元テレビの取材を受けた。注目されるプレッシャーが成長に"},
+  {txt:"地元人気",icon:"🏠",desc:"地域のヒーローとして人気上昇。周囲の期待が練習の活力に"},
+  {txt:"特守練習",icon:"🧤",desc:"守備の徹底特訓。反復練習でエラー率が激減した"},
+  {txt:"強肩アピール",icon:"💪",desc:"遠投テストで球場最速記録！スカウトから高い評価を受ける"},
+  {txt:"盗塁成功",icon:"⚡",desc:"大事な場面で盗塁成功！足の速さが戦術の核になってきた"},
+  {txt:"打率急上昇",icon:"📈",desc:"バットの芯に当てる感覚を習得。打率が跳ね上がった！"},
+  {txt:"スランプ",icon:"📉",desc:"原因不明のスランプ突入。何をやっても空振りが続く…"},
+  {txt:"遠征疲れ",icon:"😓",desc:"連日の遠征で疲労が蓄積。コンディションを立て直す必要がある"},
+  {txt:"集中力UP",icon:"🧠",desc:"瞑想と食事管理を取り入れ集中力が大幅アップ！"},
+  {txt:"名監督指導",icon:"🎯",desc:"全国制覇経験のある名監督に見てもらえた。目から鱗の指導！"},
+  {txt:"チーム団結",icon:"🤝",desc:"合宿でチームの絆が深まった。一致団結した力が個人を伸ばす"},
+  {txt:"新バット購入",icon:"⚾",desc:"自分に合ったバットを新調。フィーリングが格段に向上した！"},
+  {txt:"応援団増加",icon:"📣",desc:"応援団が100人を超えた！大声援がプレーを力強く後押し"},
+  {txt:"試合中トラブル",icon:"⚠️",desc:"ベンチで小競り合い発生。チームの雰囲気が悪化した"},
+  {txt:"ベストナイン",icon:"🥇",desc:"地区のベストナインに選出！周囲からの評価が一気に上がった"},
+  {txt:"ドラフト候補",icon:"⭐",desc:"複数の雑誌でドラフト候補に名前が掲載！夢が現実に近づく"},
+  {txt:"自主トレ大成功",icon:"💥",desc:"冬の自主トレが完璧にはまった！春には別人のような仕上がりに"},
+  {txt:"フォーム迷子",icon:"🌀",desc:"フォーム改造に迷走中…試行錯誤が続き一時的に調子が落ちた"}
+];
+
+// ── 高校マス生成（HS_EVENTS定義後）
+{
+  // plus=13, minus=10 → 各ルート約25%均等
+  const HS_CELL_TYPES = [
+    'plus','plus','minus','plus','plus',
+    'minus','plus','plus','minus','plus',
+    'plus','plus','minus','plus','minus',
+    'plus','plus','minus','plus','plus',
+    'minus','plus','plus','minus','plus'
+  ];
+  const HS_COLOR_PLUS  = [0x4fc3f7,0x29b6f6,0x81d4fa,0x40c4ff,0x0288d1,0x26c6da,0x4dd0e1,0x64ffda,0x1de9b6];
+  const HS_COLOR_MINUS = [0xef5350,0xe53935,0xff7043,0xff5252,0xf44336,0xff6e6e,0xff1744,0xff8a80,0xd32f2f];
+  const HS_PLUS_EVENTS  = HS_EVENTS.filter(e=>!['守備ミス','寝坊して怒られる','怪我で離脱','監督激怒','補欠スタート','スランプ','遠征疲れ','試合中トラブル','フォーム迷子','雨天中止','試験勉強','恋愛イベント'].includes(e.txt));
+  const HS_MINUS_EVENTS = HS_EVENTS.filter(e=> ['守備ミス','寝坊して怒られる','怪我で離脱','監督激怒','補欠スタート','スランプ','遠征疲れ','試合中トラブル','フォーム迷子','雨天中止','試験勉強','恋愛イベント'].includes(e.txt));
+  let hsPlusIdx=0, hsMinusIdx=0;
+
+  const hsColors=[], hsMetas=[];
+  for(let i=0;i<25;i++){
+    let color, labelCol, evtTxt, icon;
+    if(i===0){
+      color=CC.hsStart; labelCol='#ccffdd'; evtTxt='スタート'; icon='🚩';
+    } else if(i===24){
+      color=CC.hsEnd; labelCol='#fff8cc'; evtTxt='卒業！'; icon='🎓';
+    } else {
+      const tp=HS_CELL_TYPES[i]||'plus';
+      const pal=tp==='plus'?HS_COLOR_PLUS:HS_COLOR_MINUS;
+      color=pal[i%pal.length]; labelCol=tp==='plus'?'#c8f0ff':'#ffc8c8';
+      icon=tp==='plus'?'⬆️':'⬇️';
+      if(tp==='plus'){ evtTxt=HS_PLUS_EVENTS[hsPlusIdx%HS_PLUS_EVENTS.length].txt; hsPlusIdx++; }
+      else           { evtTxt=HS_MINUS_EVENTS[hsMinusIdx%HS_MINUS_EVENTS.length].txt; hsMinusIdx++; }
+    }
+    hsColors.push(color);
+    hsMetas.push({phase:'hs', idx:i, evIcon:icon, evName:evtTxt, labelColor:labelCol});
+  }
+
+  // 蛇行グリッドにタイルを配置
+  for(let i=0;i<25;i++){
+    const {x,z}=hsPt(i);
+    hsCells.push(placeTile(`hs-${i}`, x, z, hsColors[i], hsMetas[i]));
+  }
+  // タイル間に矢印道路を生成
+  buildRoadSegments(hsCells, 0x2a3a55);
+  // ※ 道路ベースはルート生成後にまとめて描画
+}
+
+function rollAbilityWeighted(player){
+  // 0なし: プラスかマイナスのみ
+  // [+4, +3, +2, +1, -1, -2, -3] の重み
+  const bias = [
+    [0.08,0.15,0.28,0.22,0.14,0.09,0.04], // あなた
+    [0.07,0.13,0.25,0.25,0.16,0.10,0.04], // CPU1
+    [0.06,0.12,0.24,0.28,0.17,0.09,0.04], // CPU2
+    [0.09,0.14,0.26,0.22,0.15,0.10,0.04], // CPU3
+  ][player.id] || [0.08,0.14,0.26,0.24,0.15,0.09,0.04];
+  const vals=[4,3,2,1,-1,-2,-3];
+  const r=Math.random();
+  let cum=0;
+  for(let i=0;i<bias.length;i++){
+    cum+=bias[i];
+    if(r<cum) return vals[i];
+  }
+  return -1;
+}
+
+// 絶対値のみ返す（符号はマスの色タイプで決定）
+function rollAbilityAbs(player){
+  const bias = [
+    [0.10,0.22,0.38,0.30],
+    [0.09,0.20,0.36,0.35],
+    [0.08,0.18,0.38,0.36],
+    [0.11,0.21,0.37,0.31],
+  ][player.id] || [0.10,0.20,0.38,0.32];
+  const vals=[4,3,2,1];
+  const r=Math.random();
+  let cum=0;
+  for(let i=0;i<bias.length;i++){cum+=bias[i];if(r<cum)return vals[i];}
+  return 1;
+}
+
+const DAILY_EVENTS = [
+  {icon:"🍜",name:"ラーメン奢る",money:-50,desc:"仲間と寄り道して出費"},
+  {icon:"🎮",name:"ゲーム大会優勝",money:200,desc:"イベント賞金ゲット"},
+  {icon:"🚗",name:"車修理",money:-300,desc:"移動中のトラブル"},
+  {icon:"🎁",name:"スポンサーから贈り物",money:500,desc:"思わぬ差し入れ"},
+  {icon:"🏥",name:"体調不良",money:-100,desc:"通院で少し出費"},
+  {icon:"📺",name:"テレビ出演",money:800,desc:"出演料を獲得"},
+  {icon:"📱",name:"SNSがバズる",money:300,desc:"副収入が発生"},
+  {icon:"🛍",name:"衝動買い",money:-250,desc:"限定品を買ってしまう"},
+  {icon:"☕",name:"カフェで作戦会議",money:-80,desc:"未来のための小さな出費"},
+  {icon:"🎂",name:"誕生日プレゼント",money:400,desc:"周囲からお祝い"},
+  {icon:"💍",name:"結婚",money:-2000,desc:"家庭を持つ大イベント"},
+  {icon:"👶",name:"子供誕生",money:-1000,desc:"生活費が増える"},
+  {icon:"🚙",name:"車購入",money:-3000,desc:"大きな出費が発生"},
+  {icon:"🏠",name:"家購入",money:-10000,desc:"住宅ローン生活へ"},
+  {icon:"🎰",name:"ギャンブル勝利",money:2000,desc:"臨時収入が入る"},
+  {icon:"📉",name:"投資失敗",money:-2000,desc:"資産を減らす"},
+  {icon:"📈",name:"投資成功",money:4000,desc:"資産が増加"},
+  {icon:"✈️",name:"旅行でリフレッシュ",money:-600,desc:"良い息抜きになる"},
+  {icon:"🎉",name:"友人の祝儀返し",money:700,desc:"思いがけず戻ってくる"},
+  {icon:"🧹",name:"家電買い替え",money:-900,desc:"生活コストがかかる"}
+];
+
+// イベントタイプ別マス色（人生ゲーム風カラーコーディング）
+function getRouteCellColor(t, isStart, isGoal){
+  if(isStart) return CC.rtStart;
+  if(isGoal)  return CC.rtGoal;
+  switch(t){
+    case 'bigplus':  return 0x1565c0; // 濃い青
+    case 'plus':     return 0x29b6f6; // 明るい青
+    case 'bigminus': return 0xb71c1c; // 濃い赤
+    case 'minus':    return 0xef5350; // 赤
+    case 'salary':   return 0xfdd835; // 黄（給料日）
+    case 'special':  return 0xab47bc; // 紫（特別）
+    case 'social':
+    case 'give':     return 0xf57c00; // オレンジ（社会）
+    case 'take':     return 0x00897b; // ティール
+    case 'steal':    return 0x880e4f; // 濃いピンク
+    case 'start':    return CC.rtStart;
+    case 'goal':     return CC.rtGoal;
+    default:         return 0x546e7a; // グレー（通常）
+  }
+}
+function getRouteLabelColors(t){
+  switch(t){
+    case 'bigplus':  return {lc:'#90caf9',lb:'#42a5f5'};
+    case 'plus':     return {lc:'#b3e5fc',lb:'#29b6f6'};
+    case 'bigminus': return {lc:'#ffcdd2',lb:'#e53935'};
+    case 'minus':    return {lc:'#ffcdd2',lb:'#ef5350'};
+    case 'salary':   return {lc:'#fff9c4',lb:'#fdd835'};
+    case 'special':  return {lc:'#e1bee7',lb:'#ab47bc'};
+    case 'give':
+    case 'social':   return {lc:'#ffe0b2',lb:'#f57c00'};
+    case 'take':     return {lc:'#b2dfdb',lb:'#00897b'};
+    case 'steal':    return {lc:'#fce4ec',lb:'#880e4f'};
+    default:         return {lc:'#cfd8dc',lb:'#546e7a'};
+  }
+}
+const PRO_EVENTS = [
+  {t:'bigplus',icon:'💰',name:'年俸5億円更改',money:50000,desc:'スター選手として破格契約を結ぶ'},
+  {t:'bigplus',icon:'⭐',name:'メジャー契約締結',money:20000,desc:'海外球団から大型オファー'},
+  {t:'bigplus',icon:'🏆',name:'日本シリーズMVP',money:8000,desc:'大舞台で大活躍して賞金獲得'},
+  {t:'bigplus',icon:'🥇',name:'ホームラン王獲得',money:4000,desc:'球界を代表するスラッガーに'},
+  {t:'bigplus',icon:'🎖',name:'新人王受賞',money:3000,desc:'華々しいスタートを切る'},
+  {t:'plus',icon:'📈',name:'年俸交渉成功',money:1200,desc:'今季成績が評価される'},
+  {t:'plus',icon:'🎖',name:'月間MVP',money:700,desc:'安定した活躍で報奨金'},
+  {t:'plus',icon:'📺',name:'CM出演',money:3000,desc:'スポンサー案件が決まる'},
+  {t:'plus',icon:'🤝',name:'スポンサー拡大',money:1500,desc:'契約社数が増加'},
+  {t:'plus',icon:'🧤',name:'守備職人として評価',money:900,desc:'チーム貢献が認められる'},
+  {t:'plus',icon:'⚾',name:'ドラフト1位特需',money:1800,desc:'グッズ売上も好調'},
+  {t:'plus',icon:'🌍',name:'海外遠征成功',money:2000,desc:'国際試合で評価アップ'},
+  {t:'minus',icon:'📉',name:'スランプで年俸カット',money:-1500,desc:'結果が出ず評価ダウン'},
+  {t:'minus',icon:'🦴',name:'打撲で短期離脱',money:-1000,desc:'治療と離脱で痛い出費'},
+  {t:'minus',icon:'😓',name:'二軍調整',money:-700,desc:'悔しい期間を過ごす'},
+  {t:'minus',icon:'🧳',name:'トレード移籍費用',money:-1200,desc:'環境変化で出費'},
+  {t:'bigminus',icon:'✂️',name:'戦力外通告',money:-15000,desc:'移籍先探しで資金が減る'},
+  {t:'bigminus',icon:'📰',name:'スキャンダル発覚',money:-10000,desc:'違約金と信用低下'},
+  {t:'bigminus',icon:'🚑',name:'大怪我で長期離脱',money:-8000,desc:'復帰まで険しい道のり'},
+  {t:'bigminus',icon:'⚖️',name:'契約トラブル',money:-6000,desc:'法的対応で消耗する'},
+  {t:'normal',icon:'⚾',name:'スタメン出場',money:0,desc:'公式戦で存在感を示す'},
+  {t:'normal',icon:'🌅',name:'早朝自主練',money:0,desc:'地道な積み重ね'},
+  {t:'normal',icon:'🏟',name:'観客の大歓声',money:0,desc:'集中力が高まる'},
+  {t:'normal',icon:'🔥',name:'優勝争いの一戦',money:0,desc:'緊張感のある試合'},
+  {t:'special',icon:'📝',name:'FA権を取得',money:0,desc:'今後の人生を左右する節目'},
+  {t:'special',icon:'🎤',name:'引退試合セレモニー',money:1500,desc:'多くのファンに見送られる'}
+];
+
+const SOCIAL_EVENTS = [
+  {t:'bigplus',icon:'👔',name:'取締役就任',money:20000,desc:'役員報酬が一気に跳ね上がる'},
+  {t:'bigplus',icon:'💹',name:'株式報酬急騰',money:17000,desc:'会社成長の恩恵を受ける'},
+  {t:'bigplus',icon:'🏢',name:'M&A成功報酬',money:12000,desc:'社内で大きく評価される'},
+  {t:'plus',icon:'🎯',name:'営業成績トップ',money:800,desc:'表彰と報奨金'},
+  {t:'plus',icon:'🏆',name:'社内表彰',money:600,desc:'努力が会社に認められる'},
+  {t:'plus',icon:'📊',name:'決算ボーナス',money:500,desc:'嬉しい賞与が入る'},
+  {t:'plus',icon:'📚',name:'資格手当ゲット',money:450,desc:'努力が固定収入につながる'},
+  {t:'plus',icon:'🤝',name:'大口取引先獲得',money:1300,desc:'会社にも個人にも追い風'},
+  {t:'plus',icon:'🌍',name:'海外赴任手当',money:2500,desc:'特別手当が支給される'},
+  {t:'minus',icon:'📉',name:'部署異動で給与ダウン',money:-700,desc:'慣れない環境に苦戦'},
+  {t:'minus',icon:'😓',name:'残業続き',money:-400,desc:'体力も気力も削られる'},
+  {t:'minus',icon:'🚗',name:'営業車トラブル',money:-650,desc:'思わぬ出費が発生'},
+  {t:'minus',icon:'📑',name:'企画が差し戻し',money:-300,desc:'評価が少し下がる'},
+  {t:'bigminus',icon:'🏛',name:'会社倒産',money:-4000,desc:'退職金も出ず厳しい展開'},
+  {t:'bigminus',icon:'💀',name:'リストラ',money:-3000,desc:'再就職活動へ'},
+  {t:'bigminus',icon:'📰',name:'不祥事で降格',money:-3500,desc:'社内評価が急落'},
+  {t:'normal',icon:'💼',name:'会議とプレゼン',money:0,desc:'地道な積み重ねの日'},
+  {t:'normal',icon:'📚',name:'資格勉強',money:0,desc:'将来に向けてスキルアップ'},
+  {t:'normal',icon:'⚾',name:'企業チーム練習',money:0,desc:'本業と野球を両立'},
+  {t:'normal',icon:'🤝',name:'後輩指導',money:0,desc:'社内での信頼が高まる'},
+  {t:'special',icon:'🎓',name:'管理職研修',money:0,desc:'次の昇進へつながる節目'},
+  {t:'special',icon:'🏅',name:'定年表彰',money:1500,desc:'長年の功績が称えられる'}
+];
+
+const INDIE_EVENTS = [
+  {t:'bigplus',icon:'🌟',name:'NPBスカウト契約',money:25000,desc:'夢の支配下契約へ'},
+  {t:'bigplus',icon:'🎯',name:'トライアウト合格',money:15000,desc:'大逆転のチャンスを掴む'},
+  {t:'bigplus',icon:'🌍',name:'海外リーグ移籍',money:8000,desc:'新天地で高評価を得る'},
+  {t:'plus',icon:'📈',name:'成績優秀で昇給',money:700,desc:'チーム内評価アップ'},
+  {t:'plus',icon:'🏅',name:'週間MVP',money:500,desc:'短期活躍で報奨金'},
+  {t:'plus',icon:'🔥',name:'地元スターになる',money:1800,desc:'地域スポンサーがつく'},
+  {t:'plus',icon:'📺',name:'密着特番が放送',money:1200,desc:'知名度アップ'},
+  {t:'minus',icon:'🚌',name:'遠征費が自腹',money:-300,desc:'交通費がのしかかる'},
+  {t:'minus',icon:'📉',name:'出場機会減少',money:-600,desc:'結果が必要な状況'},
+  {t:'minus',icon:'🥶',name:'極寒遠征で消耗',money:-450,desc:'コンディションを崩す'},
+  {t:'bigminus',icon:'❌',name:'トライアウト落選',money:-8000,desc:'再挑戦に費用がかかる'},
+  {t:'bigminus',icon:'⚡',name:'チーム解散',money:-6000,desc:'移籍先探しから再出発'},
+  {t:'bigminus',icon:'🚑',name:'重傷で長期離脱',money:-5000,desc:'先行きが不安になる'},
+  {t:'normal',icon:'⚾',name:'公式戦フル出場',money:0,desc:'泥臭くアピールする'},
+  {t:'normal',icon:'💪',name:'個人トレーニング',money:0,desc:'自分を信じて鍛える'},
+  {t:'normal',icon:'🌅',name:'朝練',money:0,desc:'継続が武器になる'},
+  {t:'normal',icon:'📣',name:'地元ファン応援',money:0,desc:'背中を押される'},
+  {t:'special',icon:'🏟',name:'プロ球団テスト参加',money:0,desc:'人生を変えるオーディション'},
+  {t:'special',icon:'👏',name:'引退後コーチ就任',money:2500,desc:'次の野球人生が始まる'}
+];
+
+const BIZ_EVENTS = [
+  {t:'bigplus',icon:'📈',name:'株式上場 IPO成功',money:60000,desc:'資産が一気に跳ね上がる'},
+  {t:'bigplus',icon:'💸',name:'VCから大型調達',money:40000,desc:'事業が急拡大する'},
+  {t:'bigplus',icon:'🤝',name:'大手に買収 EXIT',money:20000,desc:'夢の大成功を実現'},
+  {t:'bigplus',icon:'🌍',name:'海外進出成功',money:8000,desc:'事業が世界へ広がる'},
+  {t:'plus',icon:'📊',name:'新規顧客獲得',money:1500,desc:'売上が伸びて軌道に乗る'},
+  {t:'plus',icon:'🎯',name:'補助金採択',money:1000,desc:'資金繰りに追い風'},
+  {t:'plus',icon:'📱',name:'アプリがヒット',money:3000,desc:'広告収益が急増'},
+  {t:'plus',icon:'💡',name:'特許ライセンス収入',money:2000,desc:'知財が利益を生む'},
+  {t:'plus',icon:'🧑‍🏫',name:'講演依頼が殺到',money:1500,desc:'知名度が上がる'},
+  {t:'minus',icon:'⚠️',name:'資金繰り悪化',money:-3000,desc:'キャッシュ不足で苦しい'},
+  {t:'minus',icon:'🔧',name:'システム障害',money:-1200,desc:'復旧対応で出費発生'},
+  {t:'minus',icon:'📉',name:'競合参入',money:-2000,desc:'売上が削られる'},
+  {t:'minus',icon:'🧾',name:'広告費が回収できず',money:-1500,desc:'想定外の赤字'},
+  {t:'bigminus',icon:'💀',name:'会社倒産',money:-50000,desc:'全資産が吹き飛ぶ'},
+  {t:'bigminus',icon:'📰',name:'炎上トラブル',money:-35000,desc:'信用低下と補填コスト'},
+  {t:'bigminus',icon:'⚖️',name:'訴訟問題',money:-25000,desc:'法務コストが重い'},
+  {t:'normal',icon:'💼',name:'投資家ピッチ',money:0,desc:'事業説明に全力を注ぐ'},
+  {t:'normal',icon:'🧑‍💻',name:'プロダクト改善',money:0,desc:'開発と検証の毎日'},
+  {t:'normal',icon:'📱',name:'マーケティング施策',money:0,desc:'集客の試行錯誤'},
+  {t:'normal',icon:'⚾',name:'野球ブランド企画',money:0,desc:'野球経験がビジネスに活きる'},
+  {t:'special',icon:'🎤',name:'起業家アワード受賞',money:3000,desc:'注目度が一気に高まる'},
+  {t:'special',icon:'🏫',name:'野球アカデミー開校',money:5000,desc:'次世代育成ビジネスが始まる'}
+];
+
+const SOCIAL_TRANSFER_EVENTS = {
+  pro:[
+    {t:'give',icon:'🍺',name:'優勝祝賀会を開く',money:2000,desc:'みんなに気前よく奢る'},
+    {t:'take',icon:'🏆',name:'MVP祝儀をもらう',money:1500,desc:'仲間たちが祝ってくれる'},
+    {t:'steal',icon:'⚾',name:'富裕層スポンサーを独占',money:5000,desc:'一番お金持ちから支援を奪う'}
+  ],
+  social:[
+    {t:'give',icon:'🎊',name:'社内パーティー開催',money:800,desc:'みんなにお礼をする'},
+    {t:'take',icon:'💰',name:'全員からカンパ',money:600,desc:'周囲が応援してくれる'},
+    {t:'steal',icon:'📋',name:'同期の案件を横取り',money:2500,desc:'最大資産の相手から奪う'}
+  ],
+  indie:[
+    {t:'give',icon:'🎁',name:'チームメートに奢る',money:500,desc:'景気よく差し入れする'},
+    {t:'take',icon:'🎰',name:'賭けに勝つ',money:1000,desc:'全員から少しずつ回収'},
+    {t:'steal',icon:'🦊',name:'スカウトの目を独占',money:8000,desc:'最大資産の相手のチャンスを奪う'}
+  ],
+  biz:[
+    {t:'give',icon:'🎊',name:'出資者へ還元',money:3000,desc:'周りへ配当を配る'},
+    {t:'take',icon:'💰',name:'コンサル料を徴収',money:2000,desc:'周囲から報酬を受け取る'},
+    {t:'steal',icon:'🃏',name:'首位顧客を奪う',money:12000,desc:'最大資産の相手から利益を奪う'}
+  ]
+};
+
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)] }
+
+function shortLabel(name){
+  if(name.length<=8) return name;
+  return name.slice(0,8);
+}
+
+function buildRouteEventList(key){
+  const sourceMap={pro:PRO_EVENTS,social:SOCIAL_EVENTS,indie:INDIE_EVENTS,biz:BIZ_EVENTS};
+  const main=sourceMap[key];
+  const social=SOCIAL_TRANSFER_EVENTS[key];
+  const list=[];
+  for(let i=0;i<75;i++){
+    if(i===0){
+      list.push({t:'start',icon:'🚩',name:'ルート開始',money:0,desc:'新しい人生のスタート'});
+      continue;
+    }
+    if(i===74){
+      list.push({t:'goal',icon:'🏁',name:'ゴール',money:0,desc:'この人生のラストマス'});
+      continue;
+    }
+    if(i%10===0){
+      list.push({t:'salary',icon:'💴',name:'給料日',money:0,desc:'定期収入が入る'});
+      continue;
+    }
+
+    const r=Math.random();
+    if(r < 0.16){
+      const ev = pick(DAILY_EVENTS);
+      list.push({...ev, t:ev.money>=0?'plus':'minus'});
+    }else if(r < 0.28){
+      list.push({...pick(social)});
+    }else{
+      list.push({...pick(main)});
+    }
+  }
+  return list;
+}
+
+const routeEventLists = {
+  pro:buildRouteEventList('pro'),
+  social:buildRouteEventList('social'),
+  indie:buildRouteEventList('indie'),
+  biz:buildRouteEventList('biz')
+};
+
+ROUTE_DEFS.forEach(rd=>{
+  for(let i=0;i<75;i++){
+    const ev=routeEventLists[rd.key][i];
+    const color=getRouteCellColor(ev.t, i===0, i===74);
+    const {lc}=getRouteLabelColors(ev.t);
+    const {x,z}=rd.pt(i);
+    const cell=placeTile(`${rd.key}-${i}`, x, z, color, {
+      phase:'route', routeKey:rd.key, idx:i, evType:ev.t,
+      evIcon:ev.icon||'⚾', evName:ev.name||'', evMoney:ev.money||0, labelColor:lc
+    });
+    routeCells[rd.key].push(cell);
+  }
+  // タイル間に矢印道路を生成
+  buildRoadSegments(routeCells[rd.key], rd.roadColor);
+});
+
+// ── 高校 → 各ルートへの分岐接続道路（王字型・完全非交差）
+// 上方向(pro/social)と下方向(biz/indie)で幹線を分けてsocialマスとの重なりを回避
+{
+  const hsEnd       = hsCells[24];
+  const W           = TILE_S * 0.45;
+  const H           = TILE_H * 0.55;
+  const upperTrunkZ = hsEnd.z;   // 上方向幹線（pro/social）
+  const lowerTrunkZ = 27.0;      // 下方向幹線（biz/indie）- socialエリア(maxZ=22.8)の外側
+
+  const mkMat = color => new THREE.MeshStandardMaterial({color, roughness:.7, metalness:.05});
+
+  // 上方向幹線
+  {
+    const len = RT_ANCHOR_X - hsEnd.x;
+    const t = new THREE.Mesh(new THREE.BoxGeometry(W, H, len), mkMat(0x445566));
+    t.position.set((hsEnd.x+RT_ANCHOR_X)*0.5, H*0.5, upperTrunkZ);
+    t.rotation.y = Math.PI*0.5; boardGroup.add(t);
+  }
+  // 下方向幹線
+  {
+    const len = RT_ANCHOR_X - hsEnd.x;
+    const t = new THREE.Mesh(new THREE.BoxGeometry(W, H, len), mkMat(0x445566));
+    t.position.set((hsEnd.x+RT_ANCHOR_X)*0.5, H*0.5, lowerTrunkZ);
+    t.rotation.y = Math.PI*0.5; boardGroup.add(t);
+  }
+  // 上下幹線をつなぐ縦幹（高校終点X）
+  {
+    const len = lowerTrunkZ - upperTrunkZ;
+    const t = new THREE.Mesh(new THREE.BoxGeometry(W, H, len), mkMat(0x445566));
+    t.position.set(hsEnd.x, H*0.5, (upperTrunkZ+lowerTrunkZ)*0.5);
+    boardGroup.add(t);
+  }
+
+  // 各ルートの分岐X と どちらの幹線から伸びるか
+  const branchXMap  = {
+    pro:    hsEnd.x + STEP*1.0,  // -34.0
+    social: hsEnd.x + STEP*1.8,  // -28.6
+    biz:    hsEnd.x + STEP*2.6,  // -23.1  先に分岐
+    indie:  RT_ANCHOR_X,         // -13.6  後に分岐（ルート入口直上）
+  };
+  const trunkZMap = {
+    pro: upperTrunkZ, social: upperTrunkZ,
+    biz: lowerTrunkZ, indie:  lowerTrunkZ,
+  };
+
+  ROUTE_DEFS.forEach((rd) => {
+    const rtStart = routeCells[rd.key][0];
+    const branchX = branchXMap[rd.key];
+    const tZ      = trunkZMap[rd.key];
+    const rm      = mkMat(rd.roadColor);
+
+    // 縦移動: tZ → rtStart.z
+    const s2len = Math.abs(rtStart.z - tZ);
+    if(s2len > 0.1){
+      const s = new THREE.Mesh(new THREE.BoxGeometry(W, H, s2len), rm);
+      s.position.set(branchX, H*0.5, (tZ+rtStart.z)*0.5);
+      boardGroup.add(s);
+    }
+    // 横移動: branchX → RT_ANCHOR_X
+    const s3len = rtStart.x - branchX;
+    if(s3len > 0.1){
+      const s = new THREE.Mesh(new THREE.BoxGeometry(W, H, s3len), rm);
+      s.position.set((branchX+rtStart.x)*0.5, H*0.5, rtStart.z);
+      s.rotation.y = Math.PI*0.5; boardGroup.add(s);
+    }
+    // コーナーキャップ
+    for(const [cx, cz] of [[branchX, tZ], [branchX, rtStart.z]]){
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(W, H, W), rm);
+      cap.position.set(cx, H*0.5, cz); boardGroup.add(cap);
+    }
+  });
+
+  // 高校タイル下の舗装ベース
+  drawRoadBase(hsCells.map(c=>({x:c.x, z:c.z})), 0x2a3a55);
+}
+
+/* =========================================================
+   ROUTE SCENERY — 各ルート専用3Dオブジェクト
+========================================================= */
+
+// ── ヘルパー: 円柱ポール+旗
+function addFlagpole(x,z,color){
+  const g=new THREE.Group();
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3.5,8),mat(0xcccccc));
+  pole.position.y=1.75; g.add(pole);
+  const flag=new THREE.Mesh(new THREE.BoxGeometry(.8,.5,.04),
+    new THREE.MeshStandardMaterial({color,roughness:.6,side:THREE.DoubleSide}));
+  flag.position.set(.4,3.3,0); g.add(flag);
+  g.position.set(x,0,z); boardGroup.add(g);
+}
+
+// ── ヘルパー: 照明塔
+function addFloodlight(x,z){
+  const g=new THREE.Group();
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,5,8),mat(0x9e9e9e));
+  pole.position.y=2.5; g.add(pole);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(1.4,.12,.12),mat(0x9e9e9e));
+  arm.position.set(0,5.1,0); g.add(arm);
+  for(let k=-1;k<=1;k++){
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,.18),
+      new THREE.MeshStandardMaterial({color:0xfffde7,emissive:0xffee58,emissiveIntensity:1.2}));
+    lamp.position.set(k*.44,5.05,0); g.add(lamp);
+  }
+  g.position.set(x,0,z); boardGroup.add(g);
+}
+
+// ── ヘルパー: 観客スタンド
+function addStand(x,z,rot,rows=3,cols=8,col1=0x1565c0,col2=0xd32f2f){
+  const g=new THREE.Group();
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(.28,.22,.22),
+        mat((r+c)%2===0?col1:col2));
+      seat.position.set(c*.32-cols*.16,r*.28,.0);
+      g.add(seat);
+    }
+  }
+  const back=new THREE.Mesh(new THREE.BoxGeometry(cols*.32+.2,.28*(rows+1),.14),mat(0x455a64));
+  back.position.set(0,.14*(rows),-.1); g.add(back);
+  g.position.set(x,0,z);
+  g.rotation.y=rot;
+  boardGroup.add(g);
+}
+
+// ── ヘルパー: 電光掲示板
+function addScoreboard(x,z,rot,txt,color){
+  const c=document.createElement('canvas'); c.width=512; c.height=200;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#111';
+  ctx.fillRect(0,0,512,200);
+  ctx.strokeStyle=color;
+  ctx.lineWidth=5;
+  ctx.strokeRect(4,4,504,192);
+  ctx.fillStyle=color;
+  ctx.font='900 56px system-ui';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(txt,256,100);
+  const tex=new THREE.CanvasTexture(c);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(5.5,2.2,.18),
+    new THREE.MeshBasicMaterial({map:tex,transparent:false}));
+  board.position.set(x,2.2,z);
+  board.rotation.y=rot;
+  boardGroup.add(board);
+  // 支柱
+  [-1.6,1.6].forEach(ox=>{
+    const p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.12,2.2,8),mat(0x607d8b));
+    p.position.set(x+Math.cos(rot+Math.PI/2)*ox,1.1,z+Math.sin(rot+Math.PI/2)*ox);
+    boardGroup.add(p);
+  });
+}
+
+// ── ヘルパー: ベンチ/ダグアウト
+function addDugout(x,z,rot){
+  const g=new THREE.Group();
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(3.2,.2,1.1),mat(0x546e7a));
+  roof.position.set(0,1.3,0); g.add(roof);
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.3,.15),mat(0x455a64));
+  wall.position.set(0,.65,-.47); g.add(wall);
+  for(let k=0;k<4;k++){
+    const b=new THREE.Mesh(new THREE.BoxGeometry(.5,.34,.5),mat(0x90a4ae));
+    b.position.set(k*.7-1.05,.2,0); g.add(b);
+  }
+  g.position.set(x,0,z);
+  g.rotation.y=rot;
+  boardGroup.add(g);
+}
+
+// ── ヘルパー: オフィスビル（社会人野球）
+function addOfficeTower(x,z,floors=6,color=0x607d8b){
+  const g=new THREE.Group();
+  const h=floors*.9;
+  const base=new THREE.Mesh(new THREE.BoxGeometry(3.2,h,2.4),mat(color));
+  base.position.y=h/2; g.add(base);
+  // ガラス帯
+  for(let f=0;f<floors;f++){
+    const band=new THREE.Mesh(new THREE.BoxGeometry(3.22,.22,2.42),
+      new THREE.MeshStandardMaterial({color:0x80d8ff,emissive:0x29b6f6,emissiveIntensity:.18,roughness:.1,metalness:.3}));
+    band.position.y=.45+f*.9; g.add(band);
+  }
+  // アンテナ
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.8,6),mat(0xbdbdbd));
+  ant.position.y=h+.4; g.add(ant);
+  g.position.set(x,0,z); g.castShadow=true; boardGroup.add(g);
+}
+
+// ── ヘルパー: テント/ピッチャーマウンド
+function addMound(x,z){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1.1,24,12,0,Math.PI*2,0,Math.PI/3),mat(0xc4a882));
+  m.rotation.x=-Math.PI/2; m.position.set(x,.12,z); boardGroup.add(m);
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.3,.06,.3),mat(0xffffff));
+  plate.position.set(x,.14,z); boardGroup.add(plate);
+}
+
+// ── ヘルパー: プロ球場（大型）
+function addBaseballStadium(cx,cz){
+  const g=new THREE.Group();
+  // グラウンド
+  const ground=new THREE.Mesh(new THREE.CylinderGeometry(7,7,.3,48),mat(0x2e7d32));
+  ground.position.y=.15; g.add(ground);
+  // 内野土
+  const infield=new THREE.Mesh(new THREE.CircleGeometry(3.5,48),mat(0xc4a882));
+  infield.rotation.x=-Math.PI/2; infield.position.y=.32; g.add(infield);
+  // ベース
+  [[0,2.3],[2.3,0],[0,-2.3],[-2.3,0]].forEach(([bx,bz])=>{
+    const b=new THREE.Mesh(new THREE.BoxGeometry(.3,.08,.3),mat(0xffffff));
+    b.position.set(bx,.38,bz); g.add(b);
+  });
+  // 外野スタンド（扇形状に並べる）
+  for(let i=0;i<28;i++){
+    const ang=(i/28)*Math.PI*2;
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(.38,.24,.38),
+      mat(i%3===0?0x1565c0:i%3===1?0xc62828:0xfdd835));
+    seat.position.set(Math.cos(ang)*5.8,.5,Math.sin(ang)*5.8); g.add(seat);
+  }
+  // 照明塔4本
+  [[-4.5,4.5],[4.5,4.5],[-4.5,-4.5],[4.5,-4.5]].forEach(([lx,lz])=>{
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.1,.12,4.5,8),mat(0x9e9e9e));
+    pole.position.set(lx,2.25,lz); g.add(pole);
+    const top=new THREE.Mesh(new THREE.BoxGeometry(.9,.2,.4),
+      new THREE.MeshStandardMaterial({color:0xfffde7,emissive:0xffee58,emissiveIntensity:1.5}));
+    top.position.set(lx,4.6,lz); g.add(top);
+  });
+  g.position.set(cx,0,cz);
+  boardGroup.add(g);
+}
+
+// ── ヘルパー: コンビニ/売店
+function addKiosk(x,z){
+  const g=new THREE.Group();
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.4,1.2),mat(0xff8f00));
+  wall.position.y=.7; g.add(wall);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(1.82,.3,1.22),mat(0xf57f17));
+  sign.position.y=1.55; g.add(sign);
+  const counter=new THREE.Mesh(new THREE.BoxGeometry(1.6,.08,1.0),mat(0xfff8e1));
+  counter.position.set(0,1.4,.62); g.add(counter);
+  g.position.set(x,0,z); boardGroup.add(g);
+}
+
+// ── ヘルパー: スタートゲート
+function addStartGate(x,z,rot,color,label){
+  const g=new THREE.Group();
+  [-1.6,1.6].forEach(ox=>{
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,3.8,10),mat(color));
+    post.position.set(ox,1.9,0); g.add(post);
+  });
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(3.4,.3,.3),mat(color));
+  beam.position.set(0,3.85,0); g.add(beam);
+  // バナー文字
+  const bc=document.createElement('canvas'); bc.width=256; bc.height=80;
+  const ctx=bc.getContext('2d');
+  ctx.fillStyle='rgba(0,0,0,.7)';
+  ctx.fillRect(0,0,256,80);
+  ctx.fillStyle='#fff';
+  ctx.font='900 34px system-ui';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(label,128,40);
+  const tex=new THREE.CanvasTexture(bc);
+  const banner=new THREE.Mesh(new THREE.BoxGeometry(3.0,.7,.06),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+  banner.position.set(0,3.5,.16); g.add(banner);
+  g.position.set(x,0,z);
+  g.rotation.y=rot;
+  boardGroup.add(g);
+}
+
+// ── ヘルパー: トロフィー
+function addTrophy(x,z,s=1){
+  const g=new THREE.Group();
+  const cup=new THREE.Mesh(new THREE.CylinderGeometry(.4*s,.2*s,.7*s,16),
+    new THREE.MeshStandardMaterial({color:0xffd700,metalness:.8,roughness:.2}));
+  cup.position.y=.8*s; g.add(cup);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.1*s,.15*s,.4*s,8),
+    new THREE.MeshStandardMaterial({color:0xffd700,metalness:.8,roughness:.2}));
+  stem.position.y=.2*s; g.add(stem);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.35*s,.4*s,.16*s,12),
+    new THREE.MeshStandardMaterial({color:0xb8860b,metalness:.6,roughness:.3}));
+  base.position.y=.08*s; g.add(base);
+  g.position.set(x,0,z); boardGroup.add(g);
+}
+
+// ── ヘルパー: 独立リーグ用バス
+function addBus(x,z,rot){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(3.8,1.2,1.4),mat(0xffa000));
+  body.position.y=.9; g.add(body);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.2,1.42),
+    new THREE.MeshStandardMaterial({color:0xff8f00,roughness:.6}));
+  roof.position.y=1.6; g.add(roof);
+  [[1.4,.4],[-1.4,.4]].forEach(([wx,wy])=>{
+    const w=new THREE.Mesh(new THREE.BoxGeometry(.6,.5,.05),
+      new THREE.MeshStandardMaterial({color:0x80d8ff,opacity:.6,transparent:true}));
+    w.position.set(wx,1.15,.72); g.add(w);
+  });
+  [-1.1,1.1].forEach(wx=>{
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),mat(0x212121));
+    wheel.rotation.x=Math.PI/2; wheel.position.set(wx,.38,.72); g.add(wheel);
+    const wheel2=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),mat(0x212121));
+    wheel2.rotation.x=Math.PI/2; wheel2.position.set(wx,.38,-.72); g.add(wheel2);
+  });
+  g.position.set(x,0,z);
+  g.rotation.y=rot;
+  boardGroup.add(g);
+}
+
+// ── ヘルパー: 起業家オフィス（スタートアップ）
+function addStartupOffice(x,z){
+  const g=new THREE.Group();
+  // ガラス張りビル
+  const main=new THREE.Mesh(new THREE.BoxGeometry(4,5,3),
+    new THREE.MeshStandardMaterial({color:0x29b6f6,metalness:.3,roughness:.15,opacity:.82,transparent:true}));
+  main.position.y=2.5; g.add(main);
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(4.1,5.1,3.1),
+    new THREE.MeshStandardMaterial({color:0x0288d1,metalness:.5,roughness:.2,wireframe:true}));
+  frame.position.y=2.5; g.add(frame);
+  // 屋上アンテナ群
+  [-.8,0,.8].forEach(ox=>{
+    const a=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,1,6),mat(0xbdbdbd));
+    a.position.set(ox,5.5,0); g.add(a);
+  });
+  // 看板
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(3.5,.6,.2),
+    new THREE.MeshStandardMaterial({color:0xff6f00,emissive:0xff8f00,emissiveIntensity:.4}));
+  sign.position.set(0,5.2,1.6); g.add(sign);
+  g.position.set(x,0,z); boardGroup.add(g);
+}
+
+// ── ヘルパー: IPOボード（株価ボード）
+function addIPOBoard(x,z,rot){
+  const c=document.createElement('canvas'); c.width=512; c.height=256;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#0a1628';
+  ctx.fillRect(0,0,512,256);
+  ctx.fillStyle='#00e676';
+  ctx.font='900 42px monospace';
+  ctx.textAlign='center';
+  ctx.fillText('📈 IPO +200%',256,80);
+  ctx.fillStyle='#4fc3f7';
+  ctx.font='700 28px monospace';
+  ctx.fillText('株価急騰！',256,140);
+  ctx.fillStyle='#ffd740';
+  ctx.font='600 22px monospace';
+  ctx.fillText('▲ 200,000万円',256,200);
+  const tex=new THREE.CanvasTexture(c);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(4,.5,2),
+    new THREE.MeshBasicMaterial({map:tex}));
+  board.rotation.x=-Math.PI/2;
+  board.position.set(x,3.8,z);
+  boardGroup.add(board);
+  // 支柱
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,3.8,8),mat(0x607d8b));
+  p.position.set(x,1.9,z); boardGroup.add(p);
+}
+
+// ┌─────────────────────────────────────────────
+// │  各ルートごとの3Dオブジェクト配置
+// └─────────────────────────────────────────────
+
+// 高校エリア（左端）
+const sch = new THREE.Mesh(new THREE.BoxGeometry(5.8,2.6,4.8), mat(0xf3ede4));
+sch.position.set(-50,1.3,-1); sch.castShadow=true; sch.receiveShadow=true; boardGroup.add(sch);
+const schRoof = new THREE.Mesh(new THREE.ConeGeometry(4.35,1.6,4), mat(0xcc4433));
+schRoof.position.set(-50,3.65,-1); schRoof.rotation.y=Math.PI/4; boardGroup.add(schRoof);
+addBillboard('🎓 高校野球','#6cff8f', HS_ANCHOR_X+STEP*2, HS_ANCHOR_Z-5, 5.8);
+// 高校グラウンド小
+addMound(-42, -12);
+addFlagpole(-48, 5, 0xcc1111);
+addFlagpole(-53, 5, 0x1111cc);
+addDugout(-46,-5, Math.PI/4);
+addScoreboard(-44,6,Math.PI*.1,'⚾ 高校野球','#69f0ae');
+
+// ── プロ野球ルート（z≈-26）: 球場・ダグアウト・照明塔
+{
+  const pz = ROUTE_Z.pro;
+  // 大型球場
+  addBaseballStadium(RT_ANCHOR_X+8, pz-9);
+  // 照明塔
+  addFloodlight(RT_ANCHOR_X+2, pz-12);
+  addFloodlight(RT_ANCHOR_X+14, pz-12);
+  addFloodlight(RT_ANCHOR_X+2, pz-6);
+  addFloodlight(RT_ANCHOR_X+14, pz-6);
+  // ダグアウト
+  addDugout(RT_ANCHOR_X+3, pz-4, 0);
+  addDugout(RT_ANCHOR_X+13, pz-4, Math.PI);
+  // スコアボード
+  addScoreboard(RT_ANCHOR_X+25, pz-8, Math.PI*.05,'🏟 PRO BASEBALL','#42a5f5');
+  // トロフィー
+  addTrophy(RT_ANCHOR_X+28, pz-10, 1.3);
+  addTrophy(RT_ANCHOR_X+30, pz-8, 1.1);
+  // 観客席
+  addStand(RT_ANCHOR_X+35, pz-8, 0, 3, 10, 0x1565c0, 0xd32f2f);
+  addStand(RT_ANCHOR_X+38, pz-11, Math.PI/6, 2, 8, 0xc62828, 0x1565c0);
+  // スタートゲート
+  addStartGate(RT_ANCHOR_X-2, pz, Math.PI/2, 0x1565c0, 'プロ野球');
+  // フラッグ
+  addFlagpole(RT_ANCHOR_X+6, pz-14, 0x1565c0);
+  addFlagpole(RT_ANCHOR_X+10, pz-14, 0xd32f2f);
+  // 売店
+  addKiosk(RT_ANCHOR_X+32, pz-5);
+  addBillboard(ROUTE_DEFS[0].name, ROUTE_DEFS[0].lc, RT_ANCHOR_X-4.5, pz, 4.9);
+}
+
+// ── 社会人野球ルート（z≈-9）: オフィスビル・練習場
+{
+  const pz = ROUTE_Z.social;
+  // オフィスビル群
+  addOfficeTower(RT_ANCHOR_X+8, pz-6, 7, 0x546e7a);
+  addOfficeTower(RT_ANCHOR_X+12, pz-7, 5, 0x607d8b);
+  addOfficeTower(RT_ANCHOR_X+16, pz-5, 4, 0x78909c);
+  // 企業グラウンド
+  const sg=new THREE.Group();
+  const sbase=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.5,.25,36),mat(0x388e3c));
+  sbase.position.y=.12; sg.add(sbase);
+  const sinf=new THREE.Mesh(new THREE.CircleGeometry(2.2,36),mat(0xa1887f));
+  sinf.rotation.x=-Math.PI/2; sinf.position.y=.28; sg.add(sinf);
+  sg.position.set(RT_ANCHOR_X+24,0,pz-5);
+  boardGroup.add(sg);
+  // 電光掲示板
+  addScoreboard(RT_ANCHOR_X+30, pz-7, -Math.PI*.06,'🏢 社会人野球','#66bb6a');
+  // ダグアウト
+  addDugout(RT_ANCHOR_X+20, pz+1, -Math.PI/5);
+  // スタートゲート
+  addStartGate(RT_ANCHOR_X-2, pz, Math.PI/2, 0x2e7d32, '社会人');
+  // フラッグ
+  addFlagpole(RT_ANCHOR_X+5, pz-8, 0x2e7d32);
+  addFlagpole(RT_ANCHOR_X+7, pz-8, 0x388e3c);
+  addBillboard(ROUTE_DEFS[1].name, ROUTE_DEFS[1].lc, RT_ANCHOR_X-4.5, pz, 4.9);
+}
+
+// ── 独立リーグルート（z≈9）: バス・地方球場・テント
+{
+  const pz = ROUTE_Z.indie;
+  // 地方小球場
+  const ig=new THREE.Group();
+  const ibase=new THREE.Mesh(new THREE.CylinderGeometry(5,5,.28,36),mat(0x43a047));
+  ibase.position.y=.14; ig.add(ibase);
+  const iinf=new THREE.Mesh(new THREE.CircleGeometry(2.4,36),mat(0x8d6e63));
+  iinf.rotation.x=-Math.PI/2; iinf.position.y=.3; ig.add(iinf);
+  ig.position.set(RT_ANCHOR_X+14,0,pz+5);
+  boardGroup.add(ig);
+  // バス
+  try{ addBus(RT_ANCHOR_X+26, pz+4, -Math.PI/8); }catch(e){}
+  // 簡易スタンド
+  addStand(RT_ANCHOR_X+22, pz+6, -Math.PI/5, 2, 6, 0x6a1b9a, 0xf57f17);
+  // 電光掲示板
+  addScoreboard(RT_ANCHOR_X+30, pz+5, Math.PI*.06,'⚡ 独立リーグ','#ce93d8');
+  // 照明塔（小型）
+  addFloodlight(RT_ANCHOR_X+10, pz+7);
+  addFloodlight(RT_ANCHOR_X+18, pz+7);
+  // スタートゲート
+  addStartGate(RT_ANCHOR_X-2, pz, Math.PI/2, 0x6a1b9a, '独立');
+  addFlagpole(RT_ANCHOR_X+4, pz+8, 0xaa00ff);
+  addBillboard(ROUTE_DEFS[2].name, ROUTE_DEFS[2].lc, RT_ANCHOR_X-4.5, pz, 4.9);
+}
+
+// ── 起業・指導ルート（z≈27）: スタートアップビル・IPOボード
+{
+  const pz = ROUTE_Z.biz;
+  // スタートアップビル
+  addStartupOffice(RT_ANCHOR_X+10, pz+5);
+  addOfficeTower(RT_ANCHOR_X+16, pz+6, 4, 0xff8f00);
+  addOfficeTower(RT_ANCHOR_X+20, pz+4, 6, 0xf57c00);
+  // IPOボード
+  addIPOBoard(RT_ANCHOR_X+27, pz+5, 0);
+  // 電光掲示板
+  addScoreboard(RT_ANCHOR_X+32, pz+4, -Math.PI*.04,'💼 起業・指導','#ffb300');
+  // トロフィー（大）
+  addTrophy(RT_ANCHOR_X+28, pz+8, 1.8);
+  // スタートゲート
+  addStartGate(RT_ANCHOR_X-2, pz, Math.PI/2, 0xe65100, '起業');
+  addFlagpole(RT_ANCHOR_X+6, pz+8, 0xff6d00);
+  addFlagpole(RT_ANCHOR_X+8, pz+8, 0xffd740);
+  addBillboard(ROUTE_DEFS[3].name, ROUTE_DEFS[3].lc, RT_ANCHOR_X-4.5, pz, 4.9);
+}
+
+// ── ルート内の道路沿い建物・モニュメント（イベント内容に対応）
+// タイルの外側（ルートZオフセット方向）に小さなオブジェクトを配置
+// ルートの配置方向: タイルはpz(ルートZ中心)に並ぶ → 上側(pz-offset)に配置
+{
+  // イベントタイプ別の小型建物ジェネレーター
+  function addEventObj(evType, evName, x, z, side){
+    const so = side||1; // +1=ルート上側, -1=下側
+    try {
+      // お金系（プラス）
+      if(['bigplus','plus'].includes(evType) || (evType==='normal' && evName&&evName.match(/年俸|昇給|ボーナス|契約|优勝|MVP|優勝|タイトル|スポンサー|テレビ出演|SNS|賞金|IPO|FA|株/))) {
+        // トロフィー or 金のメダル
+        addTrophy(x, z + so*2.5, 0.55 + Math.random()*0.25);
+        return;
+      }
+      // お金系（マイナス）
+      if(['minus','bigminus'].includes(evType) || (evType==='normal' && evName&&evName.match(/怪我|病院|手術|体調|入院|離脱|医/))) {
+        // 病院風（白い箱＋赤十字）
+        const g=new THREE.Group();
+        const bd=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.6,1.0),
+          new THREE.MeshStandardMaterial({color:0xffffff,roughness:.5}));
+        bd.position.y=.8; g.add(bd);
+        const cx=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.7,0.02),mat(0xee0000));
+        cx.position.set(0,1.1,.52); g.add(cx);
+        const cx2=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.12,0.02),mat(0xee0000));
+        cx2.position.set(0,1.1,.52); g.add(cx2);
+        const rf=new THREE.Mesh(new THREE.BoxGeometry(1.3,.18,1.1),mat(0xbdbdbd));
+        rf.position.y=1.69; g.add(rf);
+        g.position.set(x, 0, z+so*2.5); boardGroup.add(g);
+        return;
+      }
+      // 結婚
+      if(evName&&evName.match(/結婚|💍|婚/)) {
+        // チャペル風（三角屋根）
+        const g=new THREE.Group();
+        const wd=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.4,1.2),mat(0xfff8f8));
+        wd.position.y=.7; g.add(wd);
+        const rf=new THREE.Mesh(new THREE.CylinderGeometry(0,.98,.7,4),mat(0xffb3c1));
+        rf.position.y=1.75; rf.rotation.y=Math.PI/4; g.add(rf);
+        const cross=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.6,6),mat(0xffd700));
+        cross.position.y=2.5; g.add(cross);
+        g.position.set(x,0,z+so*2.5); boardGroup.add(g);
+        return;
+      }
+      // 車・ドライブ
+      if(evName&&evName.match(/車|自動車|ドライブ|レンタカー/)) {
+        addCarDealer(x, z+so*2.5); return;
+      }
+      // カフェ・食事
+      if(evName&&evName.match(/カフェ|ラーメン|食事|レストラン|飲食|奢る/)) {
+        addCafe(x, z+so*2.5); return;
+      }
+      // 家・引越し
+      if(evName&&evName.match(/家|住宅|マンション|引越/)) {
+        const g=new THREE.Group();
+        const bd=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.2,1.4),mat(0xffe0b2));
+        bd.position.y=.6; g.add(bd);
+        const rf=new THREE.Mesh(new THREE.CylinderGeometry(0,1.05,.7,4),mat(0xef5350));
+        rf.position.y=1.55; rf.rotation.y=Math.PI/4; g.add(rf);
+        const dr=new THREE.Mesh(new THREE.BoxGeometry(.35,.7,.04),mat(0x795548));
+        dr.position.set(0,.35,.72); g.add(dr);
+        g.position.set(x,0,z+so*2.5); boardGroup.add(g);
+        return;
+      }
+      // ドラフト・スカウト
+      if(evName&&evName.match(/ドラフト|スカウト|指名/)) {
+        addScoreboard(x, z+so*3, 0, '📋 DRAFT','#ffd040'); return;
+      }
+      // FA・移籍
+      if(evName&&evName.match(/FA|移籍|トレード/)) {
+        addStartGate(x, z+so*2.5, 0, 0x4db6ac,'FA'); return;
+      }
+      // 子供・家族
+      if(evName&&evName.match(/子供|赤ちゃん|誕生|育児/)) {
+        // ベビーカー風（小さな小屋）
+        const g=new THREE.Group();
+        const bd=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,0.9),mat(0xf8bbd0));
+        bd.position.y=.45; g.add(bd);
+        const rf=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.15,20),mat(0xf48fb1));
+        rf.position.y=1.0; g.add(rf);
+        g.position.set(x,0,z+so*2.5); boardGroup.add(g);
+        return;
+      }
+      // 投資・株・IPO
+      if(evName&&evName.match(/投資|株|IPO|上場|ファンド/)) {
+        addIPOBoard(x, z+so*2.8, 0); return;
+      }
+      // デフォルト: 旗ポール or 小さなキオスク（交互）
+      if(Math.random()<0.5) addFlagpole(x, z+so*2.5, [0x4db6ac,0xff8a65,0xce93d8,0xffd54f][Math.floor(Math.random()*4)]);
+      else addKiosk(x, z+so*2.5);
+    } catch(e) { /* オブジェクト配置エラーは無視 */ }
+  }
+
+  // 各ルートのタイル間（同じrow内）に配置
+  ROUTE_DEFS.forEach((rd,ri)=>{
+    const cells = routeCells[rd.key];
+    const evList = routeEventLists[rd.key];
+    const pz = ROUTE_Z[rd.key];
+    const RT_COLS2 = RT_COLS;
+
+    for(let i=0; i<cells.length-1; i++){
+      const a=cells[i], b=cells[i+1];
+      // 同じrowのX方向セグメントのみ（Z差が小さい）
+      if(Math.abs(a.z - b.z) > 1.0) continue;
+
+      const midX=(a.x+b.x)*0.5;
+      const midZ=(a.z+b.z)*0.5;
+      const row=Math.floor(i/RT_COLS2);
+
+      // rowが偶数は上側(pz方向外)、奇数は逆側
+      // pz側からタイルへのオフセット方向を判定
+      const tileZOffset = a.z - pz; // 正ならpzより外側にある
+      const side = tileZOffset >= 0 ? 1 : -1; // タイルの「外側」方向
+
+      // 3マスおきに配置（密度調整）
+      if(i % 3 !== 1) continue;
+
+      const ev = evList[Math.min(i, evList.length-1)];
+      addEventObj(ev.t, ev.name, midX, midZ, side);
+    }
+  });
+}
+
+const stgG=new THREE.Group();
+const stgBase=new THREE.Mesh(new THREE.CylinderGeometry(6.2,6.2,.5,48), mat(0x2a8040));
+stgBase.position.y=.25; stgG.add(stgBase);
+const infield=new THREE.Mesh(new THREE.CircleGeometry(2.8,48), mat(0xb8946a));
+infield.rotation.x=-Math.PI/2; infield.position.y=.47; stgG.add(infield);
+[[0,1.65],[1.65,0],[0,-1.65],[-1.65,0]].forEach(([bx,bz])=>{
+  const b=new THREE.Mesh(new THREE.BoxGeometry(.26,.08,.26), mat(0xffffff));
+  b.position.set(bx,.54,bz); stgG.add(b);
+});
+for(let i=0;i<20;i++){
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(.35,.18,.35), mat(i%2?0x3366cc:0xdd4444));
+  seat.position.set(Math.cos(i/20*Math.PI*2)*4.8, .7, Math.sin(i/20*Math.PI*2)*4.8);
+  stgG.add(seat);
+}
+stgG.position.set(-7,0,39);
+boardGroup.add(stgG);
+
+// ── 背景建物（ルートゾーン外に配置）
+// 新ROUTE_Z: pro:-72〜-31, social:-18〜+23, indie:+36〜+77, biz:+90〜+131
+[
+  // 左端（高校より外側）
+  [-90,-78,3.2,2.8,9.5,0x6ab4ff],[-90,-55,2.8,2.6,6.2,0x88ddcc],
+  [-90,-35,2.9,2.7,7.8,0x7abcff],[-90,-10,2.8,2.5,5.0,0xffaa80],
+  [-90, 15,3.0,2.7,8.5,0xffcc80],[-90, 40,2.7,2.4,6.5,0xaaf0cc],
+  [-90, 65,3.1,2.8,7.2,0xf48fb1],[-90, 95,2.8,2.5,5.8,0x80cbc4],
+  [-90,118,2.9,2.7,9.0,0xffab40],
+  // 右端
+  [140,-75,3.4,3.0,10.5,0x77b0ff],[140,-50,2.7,2.5, 7.0,0x99e0aa],
+  [140,-25,3.0,3.0, 8.5,0xcc90ff],[140,  0,3.1,2.8, 6.8,0xffb870],
+  [140, 25,3.2,3.1, 9.8,0x88ccff],[140, 55,2.8,2.6, 6.2,0xffaa60],
+  [140, 80,3.0,2.9, 8.0,0xa5d6a7],[140,110,3.3,3.0,11.0,0xf3e5f5],
+  [140,135,2.9,2.7, 7.5,0xffcc80],
+  // ルート間の空白（z=-31〜-18: pro-social間, z=23〜36: social-indie間, z=77〜90: indie-biz間）
+  [40,-30,2.4,2.2,5.5,0x90caf9],[55,-27,2.2,2.0,4.0,0xa5d6a7],[70,-29,2.5,2.3,6.5,0xce93d8],
+  [40, 25,2.3,2.1,5.2,0xffcc80],[55, 28,2.5,2.3,3.8,0x80deea],[70, 27,2.2,2.0,7.0,0xffab40],
+  [40, 80,2.2,2.0,4.8,0xf48fb1],[55, 82,2.4,2.2,5.5,0xffd54f],[70, 83,2.3,2.1,4.2,0x9fa8da],
+  // 手前・奥の縦列
+  [15,-90,2.0,1.9,4.5,0x80cbc4],[35,-90,2.2,2.0,6.0,0xffcc80],[60,-90,2.3,2.1,5.0,0x9fa8da],
+  [85,-90,2.1,2.0,7.5,0xffd54f],[15,150,2.2,2.1,5.5,0x80deea],[40,150,2.4,2.2,4.0,0xf48fb1],
+  [65,150,2.0,1.9,6.2,0xffab40],[90,150,2.3,2.1,5.0,0xa5d6a7],
+].forEach(a=>addBuilding(...a));
+
+// ── 車屋（ルート間の空白ゾーン）
+addCarDealer(40,-24); addCarDealer(60,-26); addCarDealer(80,-25);
+addCarDealer(40, 29); addCarDealer(62, 31); addCarDealer(82, 30);
+addCarDealer(42, 83); addCarDealer(65, 85); addCarDealer(-60,-50);
+addCarDealer(-60, 60); addCarDealer(130,-60); addCarDealer(130, 50);
+
+// ── カフェ（各ルート沿いの左端・右端）
+addCafe(-22,-68); addCafe(-22,-14); addCafe(-22, 40); addCafe(-22, 94);
+addCafe(105,-70); addCafe(105,-14); addCafe(105, 40); addCafe(105, 95);
+addCafe( 55,-88); addCafe( 55, 28); addCafe( 55, 84); addCafe( 55,148);
+addCafe( 20,-88); addCafe( 85,-88); addCafe( 20,148); addCafe( 85,148);
+
+// ── スポンサー看板
+addSponsorBoard(-25,-72,0x1565c0,'PRO ROUTE');
+addSponsorBoard(-25,-18,0x2e7d32,'SOCIAL');
+addSponsorBoard(-25, 36,0x6a1b9a,'INDIE');
+addSponsorBoard(-25, 90,0xe65100,'BIZ');
+addSponsorBoard(108,-72,0x0277bd,'GOAL');
+addSponsorBoard(108, 10,0x1b5e20,'GOAL');
+addSponsorBoard(108, 78,0x4a148c,'GOAL');
+addSponsorBoard(108,128,0xbf360c,'GOAL');
+
+// ルート間・外の既存装飾
+addMound(-55,-10); addMound(-55, 60);
+addTrophy(-70,-50,1.1); addTrophy(-70, 80,1.2); addTrophy(130, 30,1.3);
+addKiosk(-28,-48); addKiosk(-28, 20); addKiosk(-28, 65); addKiosk(-28,118);
+addKiosk(112,-68); addKiosk(112, 10); addKiosk(112, 78); addKiosk(112,128);
+addFloodlight(-60,-68); addFloodlight(-56,-68);
+addFloodlight(-60,120); addFloodlight(-56,120);
+addFloodlight(125,-68); addFloodlight(129,-68);
+addFloodlight(125,120); addFloodlight(129,120);
+// 旗ポール群
+[[-82,-80],[-82,-30],[-82, 20],[-82, 70],[-82,120],
+ [135,-80],[135,-30],[135, 20],[135, 70],[135,120]].forEach(([x,z])=>{
+  addFlagpole(x,z,[0x1565c0,0xd32f2f,0x2e7d32,0xff6d00,0x6a1b9a][Math.floor(Math.abs(x+z)%5)]);
+});
+// スコアボード
+addScoreboard(-38,-82,0,'⚾ PRO STADIUM','#42a5f5');
+addScoreboard(-38, 34,0,'🏟 INDIE FIELD','#ce93d8');
+addScoreboard(-38, 88,0,'💼 BIZ CENTER', '#ffcc80');
+
+// ── 車屋（カーディーラー）
+function addCarDealer(x,z){
+  const g=new THREE.Group();
+  // ショールーム壁
+  const walls=new THREE.Mesh(new THREE.BoxGeometry(4.2,2.2,3.0),
+    new THREE.MeshStandardMaterial({color:0xe8f5e9,roughness:.6}));
+  walls.position.y=1.1; g.add(walls);
+  // ガラス窓（青みがかった前面）
+  const glass=new THREE.Mesh(new THREE.BoxGeometry(3.8,1.6,.05),
+    new THREE.MeshStandardMaterial({color:0x90caf9,transparent:true,opacity:.7,roughness:.1}));
+  glass.position.set(0,1.2,1.52); g.add(glass);
+  // 屋根（張り出し）
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(4.6,.18,3.4),mat(0x78909c));
+  roof.position.y=2.31; g.add(roof);
+  // 展示車1
+  const car1b=new THREE.Mesh(new THREE.BoxGeometry(.9,.32,1.5),mat(0xff5252));
+  car1b.position.set(-1.1,.16,1.7); g.add(car1b);
+  const car1t=new THREE.Mesh(new THREE.BoxGeometry(.7,.28,.8),mat(0xff8a80));
+  car1t.position.set(-1.1,.60,1.7); g.add(car1t);
+  // 展示車2
+  const car2b=new THREE.Mesh(new THREE.BoxGeometry(.9,.32,1.5),mat(0x42a5f5));
+  car2b.position.set(1.1,.16,1.7); g.add(car2b);
+  const car2t=new THREE.Mesh(new THREE.BoxGeometry(.7,.28,.8),mat(0x90caf9));
+  car2t.position.set(1.1,.60,1.7); g.add(car2t);
+  // 看板
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(3.0,.48,.08),
+    new THREE.MeshStandardMaterial({color:0x1565c0,emissive:0x1565c0,emissiveIntensity:.4}));
+  sign.position.set(0,2.62,1.55); g.add(sign);
+  g.position.set(x,0,z); boardGroup.add(g);
+}
+
+// ── カフェ
+function addCafe(x,z){
+  const g=new THREE.Group();
+  // 壁
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(3.0,2.4,2.4),
+    new THREE.MeshStandardMaterial({color:0xfff8e1,roughness:.7}));
+  wall.position.y=1.2; g.add(wall);
+  // 屋根（赤/橙色）
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(.2,2.0,1.0,4),mat(0xe53935));
+  roof.position.y=2.9; g.add(roof);
+  // 窓
+  const win=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.8,.05),
+    new THREE.MeshStandardMaterial({color:0x80deea,transparent:true,opacity:.8}));
+  win.position.set(0,1.4,1.22); g.add(win);
+  // ドア
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.45,1.0,.05),mat(0x795548));
+  door.position.set(.9,.5,1.22); g.add(door);
+  // テラス傘
+  const umbrella=new THREE.Mesh(new THREE.CylinderGeometry(1.2,.05,.08,12),mat(0xf9a825));
+  umbrella.position.set(-1.8,2.0,0); g.add(umbrella);
+  const upole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.0,8),mat(0xbcaaa4));
+  upole.position.set(-1.8,1.0,0); g.add(upole);
+  // テーブル＋椅子
+  const tbl=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.05,12),mat(0xa1887f));
+  tbl.position.set(-1.8,.7,0); g.add(tbl);
+  // 看板
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(1.4,.4,.06),
+    new THREE.MeshStandardMaterial({color:0x6d4c41,emissive:0x4e342e,emissiveIntensity:.3}));
+  sign.position.set(0,2.5,1.25); g.add(sign);
+  g.position.set(x,0,z); boardGroup.add(g);
+}
+
+// ── ガスstation風（スポンサー看板）
+function addSponsorBoard(x,z,color=0x1565c0,label='SPONSOR'){
+  const g=new THREE.Group();
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,4,8),mat(0x9e9e9e));
+  post.position.y=2; g.add(post);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(3.2,.9,.12),
+    new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35}));
+  board.position.y=4.4; g.add(board);
+  g.position.set(x,0,z); boardGroup.add(g);
+}
+
+// 木（ルート帯外に密集）
+for(let i=0;i<120;i++){
+  const x=(Math.random()-.5)*280;
+  const z=(Math.random()-.5)*280;
+  // 新しいROUTE_Z範囲に合わせて除外（pro:-72〜-31, social:-18〜+23, indie:+36〜+77, biz:+90〜+131）
+  if(x>-18 && x<96 && z>-78 && z<138) continue;
+  addTree(x,z,.7+Math.random()*.65);
+}
+
+/* =========================================================
+   PLAYERS
+========================================================= */
+const P_COLORS=['#ff5252','#4db8ff','#52e88a','#cc88ff'];
+const P_NAMES=['あなた','CPU 1','CPU 2','CPU 3'];
+
+function createPerson(hexStr, idx){
+  const g=new THREE.Group();
+  const col=new THREE.Color(hexStr);
+  const dark=col.clone().offsetHSL(0,0,-.12);
+
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,.92,14),
+    new THREE.MeshStandardMaterial({color:col,roughness:.7}));
+  body.position.y=.98; body.castShadow=true; g.add(body);
+
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.28,18,18), mat(0xffdfc4));
+  head.position.y=1.65; head.castShadow=true; g.add(head);
+
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.28,18,18,0,Math.PI*2,0,Math.PI*.55),
+    new THREE.MeshStandardMaterial({color:dark,roughness:.7}));
+  hair.position.y=1.78; g.add(hair);
+
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.42,.46,.14,18), mat(0xffffff));
+  base.position.y=.07; base.castShadow=true; g.add(base);
+
+  const angle=(idx/4)*Math.PI*2, r=.46;
+  g.position.set(hsCells[0].x+Math.cos(angle)*r, .01, hsCells[0].z+Math.sin(angle)*r);
+  boardGroup.add(g);
+  return g;
+}
+function placeOnCell(mesh, cell, idx){
+  const angle=(idx/4)*Math.PI*2, r=.46;
+  mesh.position.x = cell.x + Math.cos(angle)*r;
+  mesh.position.y = CELL_H + 0.05;
+  mesh.position.z = cell.z + Math.sin(angle)*r;
+}
+
+const ROUTE_SALARY={pro:3000,social:600,indie:300,biz:500};
+const ROUTE_SALARY_LABEL={pro:'年俸',social:'給料',indie:'給料',biz:'利益'};
+const ROUTE_LABEL={pro:'プロ野球',social:'社会人野球',indie:'独立リーグ',biz:'起業・指導'};
+const ROUTE_ICON={pro:'🏟',social:'🏢',indie:'⚡',biz:'💼'};
+const MG_PRIZES={pro:[25000,4000,0,-2500],social:[5000,1000,0,-500],indie:[18000,3000,0,-1500],biz:[60000,8000,0,-6000]};
+
+const players = P_NAMES.map((name,i)=>({
+  id:i, name, color:P_COLORS[i], cpu:i>0,
+  money:500, abilScore:0,
+  phase:'hs', routeKey:null, step:0, salary:0,
+  finished:false, spouse:false, children:0,
+  mesh:createPerson(P_COLORS[i],i),
+}));
+
+/* =========================================================
+   UI HELPERS
+========================================================= */
+const logBodyEl=document.getElementById('logBody');
+const turnLabelEl=document.getElementById('turnLabel');
+const phaseLabelEl=document.getElementById('phaseLabel');
+const toastEl=document.getElementById('toast');
+const pListEl=document.getElementById('pList');
+const rankListEl=document.getElementById('rankList');
+
+function addLog(html, cls=''){
+  const d=document.createElement('div');
+  d.className='logItem';
+  d.innerHTML=cls?`<span class="${cls}">${html}</span>`:html;
+  logBodyEl.prepend(d);
+  while(logBodyEl.children.length>80) logBodyEl.removeChild(logBodyEl.lastChild);
+}
+function showToast(t){
+  toastEl.textContent=t;
+  toastEl.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t=setTimeout(()=>toastEl.classList.remove('show'),1600);
+}
+function fmtM(m){
+  const a=Math.abs(m), s=m<0?'-':'+';
+  if(a>=100000) return s+(a/10000).toFixed(0)+'億円';
+  if(a>=10000) return s+(a/10000).toFixed(1)+'億円';
+  if(a>=1000) return s+(a/100).toFixed(0)+'百万円';
+  return (m>=0?'+':'')+m+'万円';
+}
+function fmtMPlain(m){
+  const a=Math.abs(m);
+  if(a>=100000) return (m/10000).toFixed(0)+'億円';
+  if(a>=10000) return (m/10000).toFixed(1)+'億円';
+  if(a>=1000) return (m/100).toFixed(0)+'百万円';
+  return m+'万円';
+}
+
+function updatePlayersUI(activeIdx=0){
+  pListEl.innerHTML='';
+  const RCOL={pro:'#7ec4ff',social:'#7ef29a',indie:'#caa8ff',biz:'#ffcf8e'};
+  players.forEach((p,i)=>{
+    const rk=p.routeKey||'hs';
+    const r=document.createElement('div');
+    r.className='pRow'+(i===activeIdx?' active':'');
+    r.innerHTML=`
+      <div class="chip" style="background:${p.color}"></div>
+      <div class="pMain">
+        <div class="pName">${p.finished?'🏁 ':''}${p.name}</div>
+        <div class="pMeta">
+          <span>💰 ${fmtMPlain(p.money)}</span>
+          <span>⚡ 能力${p.abilScore}</span>
+          <span>${p.spouse?'💍':''}${p.children?` 👶${p.children}`:''}</span>
+          <span class="badge" style="color:${RCOL[rk]||'#fff'}">${
+            p.phase==='hs'?'🎓 高校':ROUTE_ICON[rk]+' '+ROUTE_LABEL[rk]
+          }</span>
+        </div>
+      </div>`;
+    pListEl.appendChild(r);
+  });
+
+  // ── スマホ用上部バーも同期更新
+  const bar = document.getElementById('mobilePlayersBar');
+  if(!bar) return;
+  bar.innerHTML='';
+  players.forEach((p,i)=>{
+    const rk=p.routeKey||'hs';
+    const routeLabel = p.phase==='hs'?'🎓 高校':(ROUTE_ICON[rk]||'')+''+ROUTE_LABEL[rk];
+    const d=document.createElement('div');
+    d.className='mPRow'+(i===activeIdx?' active':'');
+    d.innerHTML=`
+      <div class="mChip" style="background:${p.color}"></div>
+      <div class="mPInfo">
+        <div class="mPName">${p.finished?'🏁':''}${p.name}</div>
+        <div class="mPMoney">💰${fmtMPlain(p.money)}</div>
+        <div class="mPRoute" style="color:${RCOL[rk]||'#aaa'}">${routeLabel}</div>
+      </div>`;
+    bar.appendChild(d);
+  });
+}
+function updateRankUI(){
+  rankListEl.innerHTML='';
+  const rank=[...players].sort((a,b)=>b.money-a.money);
+  rank.forEach((p,i)=>{
+    const d=document.createElement('div');
+    d.className='rankItem';
+    d.innerHTML=`<strong>${i+1}位 ${p.name}</strong><span>${fmtMPlain(p.money)}</span>`;
+    rankListEl.appendChild(d);
+  });
+}
+function updateStatus(p){
+  const turnTxt=`${p.name} の番です`;
+  const phaseTxt = p.finished ? '引退済み' :
+    p.phase==='hs'
+      ? `🎓 高校野球 — 能力${p.abilScore}点 (マス${p.step+1}/25)`
+      : `${ROUTE_ICON[p.routeKey]} ${ROUTE_LABEL[p.routeKey]} (マス${p.step+1}/75)`;
+  turnLabelEl.textContent=turnTxt;
+  phaseLabelEl.textContent=phaseTxt;
+  // saveBar内のTURNSTATUSも同期
+  const sbt=document.getElementById('saveBarTurn');
+  const sbp=document.getElementById('saveBarPhase');
+  if(sbt) sbt.textContent=turnTxt;
+  if(sbp) sbp.textContent=phaseTxt;
+}
+
+/* =========================================================
+   POPUPS
+========================================================= */
+let evtRes=null;
+let stopRes=null;
+let mgBallRAF=null, mgDone=false, mgBallX=0, mgDir=1, mgSpeed=2.4;
+let mgZoneL=0, mgZoneW=64, mgRouteKey='pro', mgRes2=null;
+
+function showEvt(opts){
+  return new Promise(res=>{
+    evtRes=res;
+    const card=document.getElementById('evtCard');
+    card.className='evtCard tp-'+(opts.tp||'normal');
+    document.getElementById('evtIcon').textContent=opts.icon||'⚾';
+    document.getElementById('evtTitle').textContent=opts.title||'イベント';
+    document.getElementById('evtDesc').textContent=opts.desc||'';
+    const ae=document.getElementById('evtAmt');
+    if(opts.amount && opts.amount!==0){
+      ae.style.display='block';
+      ae.textContent=fmtM(opts.amount);
+      ae.style.color=opts.amount>0?'#7ef29a':'#ff7b7b';
+    }else ae.style.display='none';
+    const xe=document.getElementById('evtExtra');
+    if(opts.extra){xe.style.display='block';xe.textContent=opts.extra}
+    else xe.style.display='none';
+    document.getElementById('mgWrap').style.display='none';
+    const btn=document.getElementById('evtBtn');
+    btn.style.display='block';
+    btn.textContent=opts.btnTxt||'OK！';
+    btn.className='evtBtn '+(opts.btnCls||'');
+    btn.onclick=closeEvt;
+    document.getElementById('mgRes').textContent='';
+    document.getElementById('mgRes').className='mgRes';
+
+    // 効果音
+    if(AC.state==='suspended') AC.resume();
+    if(opts.tp==='bigplus'||opts.tp==='salary') SFX.homerun();
+    else if(opts.tp==='bigminus') SFX.bankrupt();
+    else SFX.event();
+
+    // Xシェアボタン
+    let shareBtn=document.getElementById('evtShareBtn');
+    if(!shareBtn){
+      shareBtn=document.createElement('a');
+      shareBtn.id='evtShareBtn';
+      shareBtn.target='_blank';
+      shareBtn.rel='noopener noreferrer';
+      shareBtn.style.cssText='display:none;margin-top:10px;padding:10px 20px;border-radius:12px;background:#000;color:#fff;font-weight:900;font-size:14px;text-decoration:none;text-align:center;letter-spacing:.04em;';
+      btn.parentNode.insertBefore(shareBtn, btn.nextSibling);
+    }
+    if(opts.shareUrl){
+      shareBtn.href=opts.shareUrl;
+      shareBtn.textContent='𝕏  結果をシェアする';
+      shareBtn.style.display='block';
+    } else {
+      shareBtn.style.display='none';
+    }
+
+    document.getElementById('evtOverlay').classList.add('show');
+  });
+}
+function closeEvt(){
+  document.getElementById('evtOverlay').classList.remove('show');
+  if(evtRes){evtRes();evtRes=null;}
+}
+function showStop(cell){
+  return new Promise(res=>{
+    stopRes=res;
+    document.getElementById('spIcon').textContent=cell.icon||'⚾';
+    document.getElementById('spName').textContent=cell.name||'-';
+    document.getElementById('spDesc').textContent=cell.desc||'';
+    const ae=document.getElementById('spAmt');
+    if(cell.money && cell.money!==0){
+      ae.textContent=fmtM(cell.money);
+      ae.style.color=cell.money>0?'#7ef29a':'#ff7b7b';
+    }else ae.textContent='';
+    document.getElementById('stopBtn').onclick=()=>{
+      document.getElementById('stopBar').classList.remove('show');
+      if(stopRes){stopRes();stopRes=null;}
+    };
+    document.getElementById('stopBar').classList.add('show');
+  });
+}
+function openMiniGame(playerName, routeKey){
+  return new Promise(res=>{
+    mgRes2=res; mgDone=false; mgRouteKey=routeKey;
+
+    // オーバーレイを自前でセットアップ
+    const card=document.getElementById('evtCard');
+    card.className='evtCard tp-minigame';
+    document.getElementById('evtIcon').textContent='⚾';
+    document.getElementById('evtTitle').textContent='⚾ 試合ミニゲーム！';
+    document.getElementById('evtDesc').textContent=`${playerName}よ、ボールがゾーンに入った瞬間「打つ！」を押せ！`;
+    document.getElementById('evtAmt').style.display='none';
+    document.getElementById('evtExtra').style.display='none';
+    document.getElementById('evtBtn').style.display='none';
+    document.getElementById('mgRes').textContent='';
+    document.getElementById('mgRes').className='mgRes';
+    document.getElementById('mgHitBtn').style.display='block';
+    document.getElementById('mgHitBtn').disabled=false;
+    document.getElementById('mgWrap').style.display='block';
+    document.getElementById('evtOverlay').classList.add('show');
+
+    // トラックのサイズはDOM表示後に取得
+    requestAnimationFrame(()=>{
+      const track=document.getElementById('mgTrack');
+      const tw=track.offsetWidth||300;
+      mgZoneL=14+Math.floor(Math.random()*(tw-mgZoneW-28));
+      document.getElementById('mgZone').style.cssText=`left:${mgZoneL}px;width:${mgZoneW}px;`;
+      mgBallX=0; mgDir=1; mgSpeed=2.4+Math.random()*2.8;
+      document.getElementById('mgBall').style.left='0px';
+      if(mgBallRAF) cancelAnimationFrame(mgBallRAF);
+      animBall();
+    });
+  });
+}
+function animBall(){
+  if(mgDone) return;
+  const tw=(document.getElementById('mgTrack').offsetWidth||280)-38;
+  mgBallX += mgSpeed*mgDir;
+  if(mgBallX>=tw){mgBallX=tw;mgDir=-1}
+  else if(mgBallX<=0){mgBallX=0;mgDir=1}
+  document.getElementById('mgBall').style.left=mgBallX+'px';
+  mgBallRAF=requestAnimationFrame(animBall);
+}
+document.getElementById('mgHitBtn').addEventListener('click',()=>{
+  if(mgDone) return;
+  mgDone=true;
+  if(mgBallRAF) cancelAnimationFrame(mgBallRAF);
+  document.getElementById('mgHitBtn').disabled=true;
+  const bc=mgBallX+19, zc=mgZoneL+mgZoneW/2;
+  const dist=Math.abs(bc-zc), acc=Math.max(0,100-dist*1.6);
+  const prizes=MG_PRIZES[mgRouteKey]||MG_PRIZES.pro;
+  let result,money,emoji;
+  if(acc>=80){result='ホームラン！！';money=prizes[0];emoji='💥'; SFX.homerun();}
+  else if(acc>=55){result='ヒット！';money=prizes[1];emoji='⚾'; SFX.event();}
+  else if(acc>=30){result='ファウル';money=prizes[2];emoji='⚡'; SFX.move();}
+  else{result='空振り三振…';money=prizes[3];emoji='💨'; SFX.bankrupt();}
+  const re=document.getElementById('mgRes');
+  re.textContent=`${emoji} ${result}`;
+  re.className='mgRes anim';
+  const ae=document.getElementById('evtAmt');
+  ae.style.display='block';
+  ae.textContent=fmtM(money);
+  ae.style.color=money>0?'#7ef29a':money<0?'#ff7b7b':'#b7c9d8';
+  const btn=document.getElementById('evtBtn');
+  btn.style.display='block';
+  btn.textContent='続ける';
+  btn.className='evtBtn';
+  btn.onclick=()=>{ closeEvt(); if(mgRes2){ mgRes2(money); mgRes2=null; } };
+  document.getElementById('mgHitBtn').style.display='none';
+});
+
+/* =========================================================
+   ENGINE HELPERS
+========================================================= */
+const state={turn:0, rolling:false, gameOver:false, finishOrder:[]};
+function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function getCell(p){
+  if(p.phase==='hs') return hsCells[p.step]||null;
+  return (routeCells[p.routeKey]||[])[p.step]||null;
+}
+function focusCamera(p, instant=false){
+  const cell=getCell(p);
+  if(!cell) return;
+  const tx=cell.x, tz=cell.z;
+
+  if(instant){
+    controls.target.set(tx,0,tz);
+    // カメラのXZ相対位置を維持したまま平行移動
+    const dx=tx-controls.target.x, dz=tz-controls.target.z;
+    camera.position.x+=dx; camera.position.z+=dz;
+    controls.update();
+    return;
+  }
+
+  // 現在のtargetからの差分をカメラにも同量だけ滑らかに移動
+  const startTx=controls.target.x, startTz=controls.target.z;
+  const startCx=camera.position.x, startCz=camera.position.z;
+  const dur=420, start=performance.now();
+
+  function step(now){
+    const t=Math.min((now-start)/dur,1);
+    const ease=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2; // easeInOut
+    controls.target.x=startTx+(tx-startTx)*ease;
+    controls.target.z=startTz+(tz-startTz)*ease;
+    camera.position.x=startCx+(tx-startTx)*ease;
+    camera.position.z=startCz+(tz-startTz)*ease;
+    controls.update();
+    if(t<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+async function animateMove(p, fromStep, toStep){
+  for(let s=fromStep+1;s<=toStep;s++){
+    p.step=s;
+    const cell=getCell(p);
+    if(cell){
+      placeOnCell(p.mesh, cell, p.id);
+      focusCamera(p);
+      SFX.move();
+    }
+    await wait(185);
+  }
+}
+function getGraduateRoute(player){
+  // 能力値のみで純粋に振り分け（実際のサイコロ分布に基づく各ルート約25%）
+  // pro>=11 / social 7〜10 / indie 3〜6 / biz<=2
+  const score = player.abilScore;
+
+  let route;
+  if(score >= 11)     route = 'pro';
+  else if(score >= 7) route = 'social';
+  else if(score >= 3) route = 'indie';
+  else                route = 'biz';
+
+  return {route, draftRoll: 0};
+}
+function nextAliveTurn(from){
+  for(let i=1;i<=players.length;i++){
+    const idx=(from+i)%players.length;
+    if(!players[idx].finished) return idx;
+  }
+  return from;
+}
+function getTitle(money){
+  if(money>=350000) return {title:'⭐ メジャーリーガー級',   desc:'35億超えの資産！伝説の選手に匹敵する実績！'};
+  if(money>=150000) return {title:'🏆 MVP受賞レベル',        desc:'15億超え！球界を代表するスターの財力！'};
+  if(money>=80000)  return {title:'🥇 首位打者クラス',       desc:'8億超え！タイトルホルダーにふさわしい！'};
+  if(money>=30000)  return {title:'🏟 4番打者クラス',        desc:'3億超え！チームの中心選手の貫禄！'};
+  if(money>=10000)  return {title:'⚾ レギュラー選手',       desc:'1億超え！安定してスタメンを張れる実力！'};
+  if(money>=3000)   return {title:'🌱 ベンチウォーマー',     desc:'3000万超え。出番は限られたが生き残った！'};
+  if(money>=0)      return {title:'📋 育成選手契約',         desc:'苦しい戦いだったが引退まで走り切った！'};
+  return              {title:'💸 自由契約…',               desc:'借金生活で引退。次の人生に期待！'};
+}
+
+function checkGameOver(){
+  const alive=players.filter(p=>!p.finished);
+  if(alive.length===0){
+    state.gameOver=true;
+    const rank=[...players].sort((a,b)=>b.money-a.money);
+
+    // ゴールファンファーレ
+    SFX.goal();
+
+    addLog(`🏆 ゲーム終了！ 最終順位が決定`,'gold');
+    document.getElementById('rollBtn').disabled=true;
+
+    // 少し待ってから結果画面を表示
+    setTimeout(()=> showResultScreen(rank), 800);
+  }
+}
+function advanceTurn(){
+  state.rolling=false;
+  const next=nextAliveTurn(state.turn);
+  state.turn=next;
+  updatePlayersUI(state.turn);
+  updateRankUI();
+  updateStatus(players[state.turn]);
+  focusCamera(players[state.turn]);
+  document.getElementById('rollBtn').disabled=state.gameOver;
+  if(players[state.turn].cpu && !state.gameOver){
+    setTimeout(()=>rollDiceAndPlay(), 700);
+  }
+}
+
+/* =========================================================
+   SOCIAL / SPECIAL EVENTS
+========================================================= */
+async function processSocial(p, ev){
+  const others=players.filter(q=>!q.finished && q.id!==p.id);
+  if(!others.length) return;
+  if(ev.t==='give'){
+    const total=ev.money*others.length;
+    p.money -= total;
+    others.forEach(q=>q.money += ev.money);
+    addLog(`${ev.icon} ${p.name}「${ev.name}」— 全員に${fmtMPlain(ev.money)}贈呈 / 自分${fmtM(-total)}`,'spc');
+    if(!p.cpu) await showEvt({icon:ev.icon,title:ev.name,desc:`全員に ${fmtMPlain(ev.money)} ずつ贈った！`,amount:-total,tp:'social',btnTxt:'えぇ…',btnCls:'red'});
+  }else if(ev.t==='take'){
+    const taken=others.reduce((s,q)=>{
+      const a=Math.min(ev.money,Math.max(0,q.money));
+      q.money-=a;
+      return s+a;
+    },0);
+    p.money += taken;
+    addLog(`${ev.icon} ${p.name}「${ev.name}」— 全員から徴収 ${fmtM(taken)}`,'gold');
+    if(!p.cpu) await showEvt({icon:ev.icon,title:ev.name,desc:`全員から ${fmtMPlain(ev.money)} ずつ徴収！`,amount:taken,tp:'social',btnTxt:'いただき！',btnCls:'green'});
+  }else if(ev.t==='steal'){
+    const richest=others.reduce((a,b)=>a.money>b.money?a:b);
+    const stolen=Math.min(ev.money,Math.max(0,richest.money));
+    richest.money -= stolen;
+    p.money += stolen;
+    addLog(`${ev.icon} ${p.name}が ${richest.name} から ${fmtMPlain(stolen)} 奪った！`,'gold');
+    if(!p.cpu){
+      await showEvt({
+        icon:ev.icon,title:ev.name,desc:`${richest.name}から奪った！`,amount:stolen,
+        extra:`${richest.name}: ${fmtMPlain(richest.money+stolen)} → ${fmtMPlain(richest.money)}`,
+        tp:'social',btnTxt:'逆転！',btnCls:'red'
+      });
+    }else if(!richest.cpu){
+      await showEvt({icon:ev.icon,title:`${p.name}に奪われた！`,desc:ev.name,amount:-stolen,tp:'social',btnTxt:'くそっ…',btnCls:'red'});
+    }
+  }
+}
+
+function applyLifeSideEffects(player, ev){
+  if(ev.name==='結婚') player.spouse = true;
+  if(ev.name==='子供誕生') player.children += 1;
+}
+
+async function maybeSpecialRouteMoments(p){
+  if(p.phase!=='route' || p.finished) return;
+
+  if(p.routeKey==='pro' && p.step>8 && p.step<70 && Math.random()<0.10){
+    const luck = Math.random();
+    if(luck<0.35){
+      const amt=9000;
+      p.money+=amt;
+      addLog(`🌍 ${p.name} メジャー挑戦成功！ ${fmtM(amt)}`,'gold');
+      if(!p.cpu) await showEvt({icon:'🌍',title:'メジャー挑戦成功！',desc:'夢の海外移籍で大型契約を獲得',amount:amt,tp:'bigplus',btnTxt:'最高！'});
+    }else{
+      const amt=-2800;
+      p.money+=amt;
+      addLog(`🧳 ${p.name} メジャー挑戦見送り ${fmtM(amt)}`,'bad');
+      if(!p.cpu) await showEvt({icon:'🧳',title:'メジャー挑戦見送り',desc:'準備費用だけがかかってしまった',amount:amt,tp:'minus',btnTxt:'次だ…'});
+    }
+  }
+
+  if(p.routeKey==='biz' && p.step>20 && p.step<72 && Math.random()<0.08){
+    const success=Math.random()<0.32;
+    const amt= success ? 22000 : -7000;
+    p.money += amt;
+    addLog(`${success?'🚀':'📉'} ${p.name} 追加事業 ${success?'成功':'失敗'} ${fmtM(amt)}`, success?'gold':'bad');
+    if(!p.cpu) await showEvt({
+      icon:success?'🚀':'📉',
+      title:success?'新規事業が大ヒット！':'新規事業が失敗…',
+      desc:success?'売上が一気に伸びた':'開発費が重くのしかかった',
+      amount:amt,
+      tp:success?'bigplus':'minus',
+      btnTxt:success?'拡大！':'立て直す'
+    });
+  }
+}
+
+/* =========================================================
+   TURN LOGIC
+========================================================= */
+async function runRouteEvent(p){
+  const ev = routeEventLists[p.routeKey][p.step];
+  if(!ev) return;
+
+  await showStop({
+    icon:ev.icon||'⚾',
+    name:ev.name||'イベント',
+    desc:ev.desc||'',
+    money:ev.money||0
+  });
+
+  if(ev.t==='salary'){
+    p.money += p.salary;
+    addLog(`💴 ${p.name} ${ROUTE_SALARY_LABEL[p.routeKey]} ${fmtM(p.salary)}`,'gold');
+    if(!p.cpu) await showEvt({icon:'💴',title:'給料日！',desc:`${ROUTE_SALARY_LABEL[p.routeKey]}が支給された`,amount:p.salary,tp:'salary',btnTxt:'受け取る！'});
+    return;
+  }
+
+  if(['give','take','steal'].includes(ev.t)){
+    await processSocial(p, ev);
+    return;
+  }
+
+  if(ev.money){
+    p.money += ev.money;
+    applyLifeSideEffects(p, ev);
+  }
+
+  if(!p.cpu){
+    await showEvt({
+      icon:ev.icon||'⚾',
+      title:ev.name||'イベント',
+      desc:ev.desc||'',
+      amount:ev.money||0,
+      tp:ev.t||'normal',
+      btnTxt:'OK！'
+    });
+  }
+
+  const cls = ev.money>0?'good':ev.money<0?'bad':'';
+  addLog(`${ev.icon||'⚾'} ${p.name}「${ev.name}」 ${ev.money?fmtM(ev.money):''} ${ev.desc||''}`, cls);
+
+  // 野球ミニゲーム（openMiniGameが直接オーバーレイを操作するため showEvt は不要）
+  if(!p.cpu && Math.random() < (p.routeKey==='social' ? 0.10 : 0.18)){
+    const mgMoney = await openMiniGame(p.name, p.routeKey);
+    p.money += mgMoney;
+    addLog(`🎮 ${p.name} ミニゲーム結果 ${fmtM(mgMoney)}`, mgMoney>0?'good':mgMoney<0?'bad':'');
+  }
+
+  await maybeSpecialRouteMoments(p);
+}
+
+async function doTurn(dice){
+  const p=players[state.turn];
+
+  // route salary at turn start
+  if(p.phase==='route' && p.salary>0){
+    p.money += p.salary;
+    addLog(`💴 ${p.name} ${ROUTE_SALARY_LABEL[p.routeKey]} ${fmtM(p.salary)}`,'gold');
+    showToast(`${p.name} ${fmtMPlain(p.salary)}`);
+  }
+
+  if(p.phase==='hs'){
+    const from=p.step;
+    const to=Math.min(from+dice,24);
+    await animateMove(p, from, to);
+    focusCamera(p);
+
+    // マスの色タイプ（青=plus/赤=minus）と能力値変動の符号を一致させる
+    const HS_CELL_TYPES_RT = [
+      'plus','plus','minus','plus','plus',
+      'minus','plus','plus','minus','plus',
+      'plus','plus','minus','plus','minus',
+      'plus','plus','minus','plus','plus',
+      'minus','plus','plus','minus','plus'
+    ];
+    const cellType = (p.step===0||p.step===24) ? 'plus' : (HS_CELL_TYPES_RT[p.step]||'plus');
+    const HS_MINUS_NAMES = ['守備ミス','寝坊して怒られる','怪我で離脱','監督激怒','補欠スタート','スランプ','遠征疲れ','試合中トラブル','フォーム迷子','雨天中止','試験勉強','恋愛イベント'];
+    const hsEvPool = cellType==='minus'
+      ? HS_EVENTS.filter(e=>HS_MINUS_NAMES.includes(e.txt))
+      : HS_EVENTS.filter(e=>!HS_MINUS_NAMES.includes(e.txt));
+    const hsEv = pick(hsEvPool.length>0 ? hsEvPool : HS_EVENTS);
+    const abilAbs = rollAbilityAbs(p);
+    const abil = cellType==='minus' ? -abilAbs : abilAbs;
+    p.abilScore = p.abilScore + abil;
+
+    addLog(`${hsEv.icon} ${p.name} 高校イベント「${hsEv.txt}」 能力${abil>=0?'+':''}${abil} → 合計 <strong>${p.abilScore}</strong><br><small style="color:#aac">${hsEv.desc||''}</small>`, abil>=0?'good':'bad');
+
+    if(!p.cpu){
+      await showEvt({
+        icon:hsEv.icon,
+        title:hsEv.txt,
+        desc:`${hsEv.desc||'高校野球イベントが発生！'}\n\n能力値 ${abil>=0?'+':''}${abil}`,
+        extra:`現在の能力値合計: ${p.abilScore}点`,
+        tp:'special',
+        btnTxt:'よし！'
+      });
+    }
+    showToast(`${p.name} 能力${abil>=0?'+':''}${abil}`);
+
+    if(p.step===24){
+      const grad = getGraduateRoute(p);
+      const rk = grad.route;
+      p.routeKey=rk;
+      p.phase='route';
+      p.step=0;
+      p.salary=ROUTE_SALARY[rk];
+      placeOnCell(p.mesh, routeCells[rk][0], p.id);
+
+      const finalScore = p.abilScore;
+      addLog(`🎓 ${p.name} 卒業！能力値${p.abilScore}点 → <span class="spc">${ROUTE_LABEL[rk]}</span>`,'spc');
+      showToast(`${p.name} → ${ROUTE_LABEL[rk]}`);
+
+      if(!p.cpu){
+        const descs={
+          pro:'ハイリスクハイリターン！高年俸と夢の舞台。',
+          social:'安定した給料と着実なキャリア。',
+          indie:'ギャンブル性が高く逆転も大きい。',
+          biz:'上振れ最強。成功すれば億万長者。'
+        };
+        const scoreNote = `能力値${p.abilScore}点\nプロ:11以上 / 社会人:7〜10 / 独立:3〜6 / 起業:2以下`;
+        await showStop({icon:ROUTE_ICON[rk],name:`進路決定: ${ROUTE_LABEL[rk]}`,desc:descs[rk],money:0});
+        await showEvt({
+          icon:ROUTE_ICON[rk],
+          title:'進路決定！',
+          desc:`${ROUTE_LABEL[rk]}\n${descs[rk]}`,
+          extra:`${scoreNote}\n${ROUTE_SALARY_LABEL[rk]} ${fmtMPlain(p.salary)} / ターン`,
+          tp:'special',
+          btnTxt:'レッツゴー！'
+        });
+      }
+    }
+
+    updatePlayersUI(state.turn);
+    updateRankUI();
+    advanceTurn();
+    return;
+  }
+
+  const from=p.step;
+  const to=Math.min(from+dice,74);
+  await animateMove(p, from, to);
+  focusCamera(p);
+
+  if(p.step===74){
+    const ev=routeEventLists[p.routeKey][74];
+    // ゴール順ボーナス
+    const FINISH_BONUS=[50000,30000,10000,0]; // 1位:5億 2位:3億 3位:1億 4位:なし
+    const FINISH_LABEL=['🥇 1位ゴールボーナス！','🥈 2位ゴールボーナス！','🥉 3位ゴールボーナス！',''];
+    const rank=state.finishOrder.length; // 0-indexed
+    const bonus=FINISH_BONUS[Math.min(rank,3)];
+    const bonusLabel=FINISH_LABEL[Math.min(rank,3)];
+    state.finishOrder.push(p.id);
+    if(bonus>0) p.money+=bonus;
+    SFX.goal(); // ゴールファンファーレ
+
+    if(!p.cpu){
+      await showStop({icon:ev.icon,name:ev.name,desc:ev.desc,money:0});
+      const bonusDesc = bonus>0
+        ? `このルートを走り切った！\n${bonusLabel}\n+${fmtMPlain(bonus)} 獲得！`
+        : 'このルートを走り切った！\nゴールボーナスなし';
+      await showEvt({icon:ev.icon,title:`${ROUTE_LABEL[p.routeKey]} ゴール！`,desc:bonusDesc,amount:bonus||undefined,tp:'special',btnTxt:'引退！'});
+    }
+    p.finished=true;
+    const bonusLog = bonus>0 ? ` (+${fmtMPlain(bonus)} ゴールボーナス)` : '';
+    addLog(`🏁 ${p.name} ${rank+1}位ゴール！最終資産 <span class="gold">${fmtMPlain(p.money)}</span>${bonusLog}`,'gold');
+    updatePlayersUI(state.turn);
+    updateRankUI();
+    checkGameOver();
+    if(!state.gameOver) advanceTurn();
+    return;
+  }
+
+  await runRouteEvent(p);
+
+  updatePlayersUI(state.turn);
+  updateRankUI();
+  advanceTurn();
+}
+
+/* =========================================================
+   DICE
+========================================================= */
+function createDiceFaces(){
+  const dice=document.getElementById('dice3d');
+  // 3x3グリッドのインデックス:
+  // 0=左上 1=中上 2=右上
+  // 3=左中 4=中中 5=右中
+  // 6=左下 7=中下 8=右下
+  const maps={
+    1:[4],
+    2:[2,6],
+    3:[2,4,6],
+    4:[0,2,6,8],
+    5:[0,2,4,6,8],
+    6:[0,2,3,5,6,8]
+  };
+  const classes={1:'f1',2:'f2',3:'f3',4:'f4',5:'f5',6:'f6'};
+  for(let n=1;n<=6;n++){
+    const face=document.createElement('div');
+    face.className='face '+classes[n];
+    for(let i=0;i<9;i++){
+      const d=document.createElement('div');
+      if(maps[n].includes(i)) d.className='pip';
+      face.appendChild(d);
+    }
+    dice.appendChild(face);
+  }
+}
+createDiceFaces();
+
+function setDiceVisual(num){
+  const dice=document.getElementById('dice3d');
+  const rotMap={
+    1:'rotateX(0deg) rotateY(0deg)',
+    2:'rotateX(90deg) rotateY(0deg)',
+    3:'rotateX(0deg) rotateY(-90deg)',
+    4:'rotateX(0deg) rotateY(90deg)',
+    5:'rotateX(-90deg) rotateY(0deg)',
+    6:'rotateX(0deg) rotateY(180deg)',
+  };
+  dice.style.transform=rotMap[num];
+  document.getElementById('diceNum').textContent=num;
+}
+async function rollDiceAndPlay(){
+  if(state.rolling || state.gameOver) return;
+  state.rolling=true;
+  if(bgmOn && AC.state==='suspended') AC.resume();
+  SFX.dice();
+
+  const btn=document.getElementById('rollBtn');
+  btn.disabled=true;
+
+  const dice=document.getElementById('dice3d');
+  dice.style.transform=`rotateX(${720+Math.random()*540}deg) rotateY(${720+Math.random()*540}deg)`;
+  document.getElementById('diceNum').textContent='...';
+  await wait(960);
+
+  const diceVal = 1 + Math.floor(Math.random()*6);
+  setDiceVisual(diceVal);
+  await doTurn(diceVal);
+
+  if(!state.rolling && !state.gameOver && !players[state.turn].cpu){
+    btn.disabled=false;
+  }
+}
+document.getElementById('rollBtn').addEventListener('click', rollDiceAndPlay);
+
+/* =========================================================
+   BGM / 効果音 (Web Audio API)
+========================================================= */
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+let bgmNode = null, bgmGain = null, bgmOn = false;
+
+function mkOsc(freq, type, dur, vol=0.18, startT=0){
+  const o = AC.createOscillator();
+  const g = AC.createGain();
+  o.type = type; o.frequency.value = freq;
+  o.connect(g); g.connect(AC.destination);
+  const t = AC.currentTime + startT;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.start(t); o.stop(t + dur);
+}
+function mkNoise(dur, vol=0.05, startT=0){
+  const buf = AC.createBuffer(1, AC.sampleRate*dur, AC.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1);
+  const src = AC.createBufferSource();
+  const g = AC.createGain();
+  src.buffer = buf; src.connect(g); g.connect(AC.destination);
+  const t = AC.currentTime + startT;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  src.start(t); src.stop(t+dur);
+}
+
+const SFX = {
+  dice(){
+    if(!bgmOn) return;
+    if(AC.state==='suspended') AC.resume();
+    for(let i=0;i<8;i++){
+      mkNoise(0.06, 0.04+Math.random()*0.03, i*0.1);
+      mkOsc(200+Math.random()*300,'square',0.05,0.04,i*0.1);
+    }
+  },
+  move(){
+    if(!bgmOn) return;
+    if(AC.state==='suspended') AC.resume();
+    mkOsc(440,'sine',0.08,0.12);
+    mkOsc(550,'sine',0.08,0.10,0.09);
+  },
+  event(){
+    if(!bgmOn) return;
+    if(AC.state==='suspended') AC.resume();
+    mkOsc(880,'square',0.05,0.10);
+    mkOsc(1100,'square',0.05,0.08,0.06);
+    mkOsc(1320,'sine',0.1,0.12,0.12);
+  },
+  homerun(){
+    if(!bgmOn) return;
+    if(AC.state==='suspended') AC.resume();
+    [261,329,392,523].forEach((f,i)=>mkOsc(f,'sine',0.3,0.15,i*0.08));
+    mkNoise(0.8,0.03,0.1);
+    mkOsc(1047,'sine',0.4,0.15,0.4);
+  },
+  bankrupt(){
+    if(!bgmOn) return;
+    if(AC.state==='suspended') AC.resume();
+    mkOsc(180,'sawtooth',0.5,0.2);
+    mkOsc(120,'sawtooth',0.5,0.15,0.1);
+    mkOsc(90,'sawtooth',0.6,0.18,0.3);
+  },
+  goal(){
+    if(!bgmOn) return;
+    if(AC.state==='suspended') AC.resume();
+    const mel=[523,523,523,659,523,659,784];
+    mel.forEach((f,i)=>mkOsc(f,'square',0.18,0.18,i*0.18));
+    mkOsc(1047,'sine',0.4,0.12,mel.length*0.18);
+  }
+};
+
+// BGM
+// ON/OFFはAC.suspend()/resume()で制御。これが最も確実なミュート方式。
+let bgmLoopActive = false;
+
+function startBGM(){
+  bgmLoopActive = true;
+  const tempo = 120;
+  const notes = [261,294,330,349,392,349,330,294];
+  let t = AC.currentTime + 0.05;
+  function scheduleLoop(){
+    if(!bgmLoopActive) return;
+    notes.forEach((f,i)=>{
+      const o = AC.createOscillator();
+      const g = AC.createGain();
+      o.type='triangle'; o.frequency.value=f;
+      o.connect(g); g.connect(AC.destination);
+      const st = t + i*(60/tempo/2);
+      g.gain.setValueAtTime(0.06, st);
+      g.gain.exponentialRampToValueAtTime(0.0001, st+0.18);
+      o.start(st); o.stop(st+0.22);
+    });
+    t += notes.length*(60/tempo/2);
+    if(bgmLoopActive){
+      setTimeout(scheduleLoop, Math.max(0, (t - AC.currentTime - 0.6)*1000));
+    }
+  }
+  scheduleLoop();
+}
+
+function stopBGM(){
+  bgmLoopActive = false;
+  // ACをsuspendして全音を即停止（スケジュール済み含む）
+  AC.suspend();
+}
+
+function setBgmBtnState(on){
+  document.querySelectorAll('#bgmBtn').forEach(btn=>{
+    btn.textContent = on ? '🎵 BGM' : '🔇 BGM';
+    on ? btn.classList.add('bgm-on') : btn.classList.remove('bgm-on');
+  });
+}
+
+document.getElementById('bgmBtn').addEventListener('click', async ()=>{
+  bgmOn = !bgmOn;
+  if(bgmOn){
+    await AC.resume();
+    startBGM();
+  } else {
+    stopBGM();
+  }
+  setBgmBtnState(bgmOn);
+});
+
+/* =========================================================
+   セーブ / ロード
+========================================================= */
+function buildSaveData(){
+  return {
+    v: 1,
+    state: {...state},
+    players: players.map(p=>({
+      id:p.id, name:p.name, color:p.color, phase:p.phase,
+      step:p.step, money:p.money, abilScore:p.abilScore,
+      routeKey:p.routeKey, salary:p.salary, finished:p.finished, cpu:p.cpu
+    }))
+  };
+}
+function applySaveData(data){
+  if(!data||data.v!==1) return false;
+  Object.assign(state, data.state);
+  // ロード時は必ずrolling=falseにリセット（これがないとrollDiceAndPlayがブロックされる）
+  state.rolling = false;
+  data.players.forEach(sp=>{
+    const p = players.find(x=>x.id===sp.id);
+    if(!p) return;
+    Object.assign(p, sp);
+    // メッシュをセーブ位置に戻す
+    const cell = p.phase==='hs' ? hsCells[p.step] :
+      (routeCells[p.routeKey] ? routeCells[p.routeKey][p.step] : null);
+    if(cell) placeOnCell(p.mesh, cell, p.id);
+  });
+  updatePlayersUI(state.turn);
+  updateRankUI();
+  updateStatus(players[state.turn]);
+  focusCamera(players[state.turn], true);
+  addLog('📂 セーブデータをロードしました','gold');
+  showToast('📂 ロード完了！ゲームを再開します');
+  // タイトル画面が残っていれば消す
+  const ts = document.getElementById('titleScreen');
+  if(ts) { ts.classList.add('hide'); setTimeout(()=>ts.remove(), 650); }
+  // ゲームオーバーでなければターンを再開
+  if(!state.gameOver){
+    const cur = players[state.turn];
+    if(cur.cpu){
+      // CPUターンなら自動実行
+      document.getElementById('rollBtn').disabled = true;
+      setTimeout(()=>rollDiceAndPlay(), 800);
+    } else {
+      // 人間ターンならロールボタンを有効化
+      document.getElementById('rollBtn').disabled = false;
+    }
+  } else {
+    document.getElementById('rollBtn').disabled = true;
+  }
+  return true;
+}
+
+document.getElementById('saveBtn2').addEventListener('click',()=>{
+  if(bgmOn && AC.state==='suspended') AC.resume();
+  try{
+    localStorage.setItem('yakyu_save', JSON.stringify(buildSaveData()));
+    showToast('💾 セーブしました！');
+  }catch(e){ showToast('⚠ セーブ失敗'); }
+});
+document.getElementById('loadBtn2').addEventListener('click',()=>{
+  if(bgmOn && AC.state==='suspended') AC.resume();
+  try{
+    const raw = localStorage.getItem('yakyu_save');
+    if(!raw){ showToast('📭 セーブデータがありません'); return; }
+    const ok = applySaveData(JSON.parse(raw));
+    if(!ok) showToast('⚠ セーブデータが壊れています');
+  }catch(e){ showToast('⚠ ロード失敗'); }
+});
+
+/* =========================================================
+   歴代ランキング
+========================================================= */
+function loadRanking(){
+  try{ return JSON.parse(localStorage.getItem('yakyu_ranking')||'[]'); }
+  catch(e){ return []; }
+}
+function saveRanking(entries){
+  try{ localStorage.setItem('yakyu_ranking', JSON.stringify(entries)); }catch(e){}
+}
+function addRankingEntry(name, money, titleTxt, route){
+  const list = loadRanking();
+  list.push({ name, money, title:titleTxt, route, date: new Date().toLocaleDateString('ja-JP') });
+  list.sort((a,b)=>b.money-a.money);
+  saveRanking(list.slice(0,10));
+}
+function renderRanking(){
+  const list = loadRanking();
+  const el = document.getElementById('rsRankingBody');
+  if(!list.length){
+    el.innerHTML='<div class="rs-rank-empty">まだ記録がありません</div>'; return;
+  }
+  el.innerHTML=`<table class="rs-rank-table">
+    <tr><th>#</th><th>名前</th><th>ルート</th><th>称号</th><th>資産</th><th>日付</th></tr>
+    ${list.map((r,i)=>`<tr>
+      <td>${['🥇','🥈','🥉','4','5','6','7','8','9','10'][i]||i+1}</td>
+      <td>${r.name}</td><td>${r.route||'-'}</td>
+      <td style="font-size:11px">${r.title||''}</td>
+      <td style="color:#ffd040;font-weight:700">${fmtMPlain(r.money)}</td>
+      <td style="color:#4a7a9b;font-size:11px">${r.date||''}</td>
+    </tr>`).join('')}
+  </table>`;
+}
+
+/* =========================================================
+   結果画面
+========================================================= */
+function showResultScreen(rank){
+  const medals=['🥇','🥈','🥉','4️⃣'];
+  const rankCls=['rank1','rank2','rank3',''];
+  // ランキングに記録（人間プレイヤーのみ）
+  rank.forEach(p=>{
+    if(!p.cpu){
+      const routeLabel = p.routeKey ? (ROUTE_LABEL[p.routeKey]||p.routeKey) : '高校';
+      addRankingEntry(p.name, p.money, getTitle(p.money).title, routeLabel);
+    }
+  });
+  // 表示
+  const podium = document.getElementById('rsPodium');
+  podium.innerHTML = rank.map((p,i)=>{
+    const t = getTitle(p.money);
+    return `<div class="rs-row ${rankCls[i]||''}">
+      <div class="rs-medal">${medals[i]||''}</div>
+      <div class="rs-info">
+        <div class="rs-name">${p.cpu?'🤖 ':''} ${p.name}</div>
+        <div class="rs-title-txt">${t.title}</div>
+      </div>
+      <div class="rs-money">${fmtMPlain(p.money)}</div>
+    </div>`;
+  }).join('');
+  renderRanking();
+  SFX.goal();
+  // Xシェア用テキスト生成
+  const shareLines = rank.map((p,i)=>{
+    const medals2=['🥇','🥈','🥉','4️⃣'];
+    return `${medals2[i]||''} ${p.name}：${fmtMPlain(p.money)}`;
+  }).join('\n');
+  const shareText = `⚾ 野球人生ゲームの結果！\n\n${shareLines}\n\n#野球人生ゲーム #ボードゲーム`;
+  document.getElementById('rsShareBtn').dataset.shareText = shareText;
+  document.getElementById('resultScreen').classList.add('show');
+}
+
+document.getElementById('rsShareBtn').addEventListener('click',()=>{
+  const text = document.getElementById('rsShareBtn').dataset.shareText || '⚾ 野球人生ゲームをプレイしました！ #野球人生ゲーム';
+  const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+  window.open(url, '_blank', 'noopener,noreferrer');
+});
+document.getElementById('rsRetryBtn').addEventListener('click',()=>{
+  document.getElementById('resultScreen').classList.remove('show');
+  location.reload();
+});
+document.getElementById('rsTitleBtn').addEventListener('click',()=>{
+  document.getElementById('resultScreen').classList.remove('show');
+  location.reload();
+});
+
+/* =========================================================
+   TITLE SCREEN
+========================================================= */
+function startGame(){
+  const ts = document.getElementById('titleScreen');
+  ts.classList.add('hide');
+  setTimeout(()=>{ ts.remove(); }, 650);
+  updatePlayersUI(0);
+  updateRankUI();
+  updateStatus(players[0]);
+  focusCamera(players[0], true);
+  addLog('⚾ 野球人生ゲーム v5 開始！ まずは高校野球で能力を伸ばそう','gold');
+}
+
+document.getElementById('tsStartBtn').addEventListener('click', startGame);
+
+document.getElementById('tsHowBtn').addEventListener('click', ()=>{
+  document.getElementById('howModal').classList.add('show');
+});
+document.getElementById('howCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('howModal').classList.remove('show');
+});
+document.getElementById('howModal').addEventListener('click', e=>{
+  if(e.target === document.getElementById('howModal'))
+    document.getElementById('howModal').classList.remove('show');
+});
+
+/* =========================================================
+   SKY OBJECTS — 雲・気球・飛行機・ヘリコプター・鳥
+========================================================= */
+const skyObjects = [];
+
+// 雲を作る関数
+function makeCloud(x, y, z, scale=1){
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:1, metalness:0, transparent:true, opacity:0.92});
+  [[0,0,0,1.8],[1.4,0.4,0,1.2],[-1.4,0.3,0,1.1],[0.7,0.7,0.5,0.9],[-0.6,0.6,-0.4,0.85]].forEach(([dx,dy,dz,r])=>{
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r*scale,8,6), mat);
+    m.position.set(dx*scale, dy*scale, dz*scale);
+    g.add(m);
+  });
+  g.position.set(x, y, z);
+  g.userData.baseX = x;
+  g.userData.speed = 0.008 + Math.random()*0.006;
+  g.userData.range = 60 + Math.random()*80;
+  scene.add(g);
+  skyObjects.push({type:'cloud', obj:g});
+  return g;
+}
+
+// 雲：高度を下げて通常視点でも見える（y=22〜32）
+makeCloud(-80, 28, -60, 1.4);
+makeCloud( 20, 32, -40, 1.0);
+makeCloud( 60, 26,  10, 1.6);
+makeCloud(-30, 35,  50, 1.2);
+makeCloud( 90, 30,  80, 1.3);
+makeCloud(-60, 24,  90, 0.9);
+makeCloud( 10, 38, -90, 1.1);
+
+// 気球
+function makeBalloon(x, y, z){
+  const g = new THREE.Group();
+  const ballMat = new THREE.MeshStandardMaterial({color:0xff4466, roughness:.6, metalness:.1});
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 10), ballMat);
+  ball.scale.y = 1.4;
+  g.add(ball);
+  [0xff9900, 0xffee00, 0x44ddff].forEach((c,i)=>{
+    const sm = new THREE.MeshStandardMaterial({color:c});
+    const stripe = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.18, 6, 24), sm);
+    stripe.rotation.x = Math.PI/2;
+    stripe.position.y = (i-1)*1.0;
+    g.add(stripe);
+  });
+  const gondolaMat = new THREE.MeshStandardMaterial({color:0x8B4513, roughness:.9});
+  const gondola = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 1.2), gondolaMat);
+  gondola.position.y = -3.6;
+  g.add(gondola);
+  const ropeMat = new THREE.MeshStandardMaterial({color:0x888855});
+  [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]].forEach(([rx,rz])=>{
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,2.8,4), ropeMat);
+    rope.position.set(rx, -2.2, rz);
+    rope.rotation.x = 0.18; g.add(rope);
+  });
+  g.position.set(x, y, z);
+  g.userData.baseY = y;
+  g.userData.speed = 0.005 + Math.random()*0.003;
+  g.userData.phase = Math.random()*Math.PI*2;
+  scene.add(g);
+  skyObjects.push({type:'balloon', obj:g});
+  return g;
+}
+// 気球：y=22〜28に下げる
+makeBalloon(-50, 24, -30);
+makeBalloon( 40, 28,  60);
+
+// 飛行機
+function makeAirplane(x, y, z){
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({color:0xddeeff, roughness:.3, metalness:.6});
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 6, 8), mat);
+  body.rotation.z = Math.PI/2;
+  g.add(body);
+  const wingMat = new THREE.MeshStandardMaterial({color:0xccddff, roughness:.3, metalness:.5});
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5, 1.8), wingMat);
+  wing.rotation.x = -0.08;
+  g.add(wing);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2, 1), wingMat);
+  tail.position.set(-2.6, 0.6, 0);
+  g.add(tail);
+  [-1.2, 1.2].forEach(wy=>{
+    const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 1.2, 8), mat);
+    eng.rotation.z = Math.PI/2;
+    eng.position.set(0.3, wy, 0.7);
+    g.add(eng);
+  });
+  g.position.set(x, y, z);
+  g.userData.speed = 0.18 + Math.random()*0.08;
+  g.userData.range = 280;
+  scene.add(g);
+  skyObjects.push({type:'airplane', obj:g});
+  return g;
+}
+// 飛行機：y=30〜36に下げる
+makeAirplane(-140, 32, -20);
+makeAirplane( 140, 36,  40);
+
+// ヘリコプター
+function makeHelicopter(x, y, z, color=0xffcc00){
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({color, roughness:.4, metalness:.4});
+  const glassMat = new THREE.MeshStandardMaterial({color:0x88ddff, roughness:.1, metalness:.1, transparent:true, opacity:.6});
+  const darkMat  = new THREE.MeshStandardMaterial({color:0x333333, roughness:.6});
+
+  // 胴体（卵型）
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), bodyMat);
+  body.scale.set(1.8, 1.0, 1.1);
+  g.add(body);
+  // コックピット（ガラス）
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), glassMat);
+  cockpit.scale.set(1.1, 0.9, 1.3);
+  cockpit.position.set(1.2, 0.1, 0);
+  g.add(cockpit);
+  // テールブーム
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.08, 3.2, 6), bodyMat);
+  tail.rotation.z = Math.PI/2;
+  tail.position.set(-2.4, 0.2, 0);
+  g.add(tail);
+  // テールフィン
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.7, 0.5), bodyMat);
+  fin.position.set(-3.8, 0.5, 0);
+  g.add(fin);
+  // テールローター
+  const tRotorMat = new THREE.MeshStandardMaterial({color:0x222222, roughness:.5, transparent:true, opacity:.7});
+  const tRotor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.4, 0.12), tRotorMat);
+  tRotor.position.set(-3.8, 0.5, 0.1);
+  tRotor.name = 'tRotor';
+  g.add(tRotor);
+  // メインローター軸
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 6), darkMat);
+  mast.position.y = 1.1;
+  g.add(mast);
+  // メインローター（4枚）
+  const rotorMat = new THREE.MeshStandardMaterial({color:0x222222, roughness:.4, transparent:true, opacity:.75});
+  for(let i=0;i<4;i++){
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.06, 0.28), rotorMat);
+    blade.rotation.y = i * Math.PI/2;
+    blade.position.y = 1.4;
+    blade.name = 'mRotor';
+    g.add(blade);
+  }
+  // スキッド（着陸脚）
+  [[-0.3, 0.4],[-0.3,-0.4]].forEach(([bx,bz])=>{
+    const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,2.2,6), darkMat);
+    skid.rotation.z = Math.PI/2;
+    skid.position.set(bx, -1.1, bz);
+    g.add(skid);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.8,6), darkMat);
+    strut.position.set(bx, -0.7, bz);
+    g.add(strut);
+  });
+
+  g.position.set(x, y, z);
+  g.userData.baseY = y;
+  g.userData.speedX = (Math.random()-0.5)*0.06;
+  g.userData.speedZ = (Math.random()-0.5)*0.04;
+  g.userData.phase  = Math.random()*Math.PI*2;
+  g.userData.range  = 120;
+  g.rotation.y = Math.random()*Math.PI*2;
+  scene.add(g);
+  skyObjects.push({type:'helicopter', obj:g});
+  return g;
+}
+makeHelicopter(-20, 18,  20, 0xff4400);  // 赤いヘリ
+makeHelicopter( 50, 22, -50, 0x2255cc);  // 青いヘリ
+
+// 鳥（Vフォーメーション）
+function makeBirdFlock(x, y, z, count=7){
+  const g = new THREE.Group();
+  const birdMat = new THREE.MeshStandardMaterial({color:0x222222, roughness:.8});
+
+  for(let i=0; i<count; i++){
+    const bird = new THREE.Group();
+    // 胴体
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 4), birdMat);
+    torso.scale.z = 2.2;
+    bird.add(torso);
+    // 翼（左右）
+    [-1,1].forEach(side=>{
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.6, 0.22), birdMat);
+      wing.position.set(0, 0, side*0.5);
+      wing.rotation.x = side * 0.3;
+      wing.name = 'wing_'+side;
+      bird.add(wing);
+    });
+    // Vフォーメーション配置
+    const row = Math.floor(i/2);
+    const side2 = i%2===0 ? 1 : -1;
+    bird.position.set(
+      -row * 1.8,
+      row * 0.3,
+      side2 * row * 1.4 + (i===0 ? 0 : 0)
+    );
+    bird.userData.wPhase = Math.random()*Math.PI*2;
+    g.add(bird);
+  }
+
+  g.position.set(x, y, z);
+  g.userData.baseX  = x;
+  g.userData.baseY  = y;
+  g.userData.speedX = 0.12 + Math.random()*0.05;
+  g.userData.range  = 300;
+  g.userData.phase  = Math.random()*Math.PI*2;
+  scene.add(g);
+  skyObjects.push({type:'birds', obj:g});
+  return g;
+}
+makeBirdFlock(-100, 16,  10, 8);
+makeBirdFlock(  60, 20, -30, 6);
+makeBirdFlock( -30, 14,  70, 5);
+
+/* =========================================================
+   UNDERGROUND — 地下鉄
+========================================================= */
+const subwayObjects = [];
+
+function makeSubwayTunnel(){
+  // 地下のトンネル通路（半円断面）
+  const tunnelMat = new THREE.MeshStandardMaterial({color:0x222233, roughness:.9, side:THREE.BackSide});
+  const tubeGeo = new THREE.CylinderGeometry(4, 4, 200, 12, 1, true, 0, Math.PI);
+  const tunnel = new THREE.Mesh(tubeGeo, tunnelMat);
+  tunnel.rotation.z = Math.PI/2;
+  tunnel.position.set(0, -8, 10);
+  scene.add(tunnel);
+
+  // レール2本
+  const railMat = new THREE.MeshStandardMaterial({color:0x888888, metalness:.8, roughness:.3});
+  [-1.2, 1.2].forEach(rz=>{
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(200, 0.15, 0.18), railMat);
+    rail.position.set(0, -11.5, 10+rz);
+    scene.add(rail);
+  });
+  // 枕木
+  for(let i=-18; i<=18; i++){
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 3.2),
+      new THREE.MeshStandardMaterial({color:0x553311, roughness:.95}));
+    tie.position.set(i*5.5, -11.6, 10);
+    scene.add(tie);
+  }
+}
+makeSubwayTunnel();
+
+function makeSubwayTrain(x, y, z, color=0x2266cc){
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({color, roughness:.4, metalness:.5});
+  const windowMat = new THREE.MeshStandardMaterial({color:0x88ccff, roughness:.1, metalness:.2, transparent:true, opacity:.7});
+  // 車両3両
+  for(let car=0; car<3; car++){
+    const cx = car * 6.8;
+    // 車体
+    const body = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.8, 3.0), bodyMat);
+    body.position.set(cx, 0, 0);
+    g.add(body);
+    // 窓
+    for(let w=0; w<3; w++){
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.9), windowMat);
+      win.position.set(cx+3.0, 0.4, (w-1)*1.1);
+      g.add(win);
+    }
+    // 車輪
+    const wheelMat = new THREE.MeshStandardMaterial({color:0x333333, metalness:.7});
+    [[-1.8, 1.1],[ 1.8, 1.1],[-1.8,-1.1],[ 1.8,-1.1]].forEach(([wx,wz])=>{
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.3,10), wheelMat);
+      wheel.rotation.x = Math.PI/2;
+      wheel.position.set(cx+wx, -1.5, wz);
+      g.add(wheel);
+    });
+    // 連結部
+    if(car<2){
+      const conn = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.4,0.4),
+        new THREE.MeshStandardMaterial({color:0x555555}));
+      conn.position.set(cx+3.2, -0.2, 0);
+      g.add(conn);
+    }
+  }
+  g.position.set(x, y, z);
+  g.userData.speed = 0.22 + Math.random()*0.1;
+  g.userData.range = 260;
+  scene.add(g);
+  subwayObjects.push(g);
+  return g;
+}
+makeSubwayTrain(-130, -11, 10, 0x2255bb);
+makeSubwayTrain( 80,  -11, 10, 0xcc3322);
+
+window.addEventListener('resize',()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+let t=0;
+function animate(){
+  requestAnimationFrame(animate);
+  t += 0.016;
+
+  // リングなし（削除済み）
+
+  players.forEach((p,i)=>{
+    if(p.mesh){
+      p.mesh.position.y = CELL_H + 0.05 + Math.abs(Math.sin(t*4 + i))*.06;
+      p.mesh.rotation.y = Math.sin(t*2+i)*.08;
+    }
+  });
+
+  // labelSprites unused (ground text used instead)
+
+  // 雲・気球・飛行機・ヘリコプター・鳥 アニメーション
+  skyObjects.forEach(({type, obj})=>{
+    if(type==='cloud'){
+      obj.position.x = obj.userData.baseX + Math.sin(t * obj.userData.speed) * obj.userData.range;
+    } else if(type==='balloon'){
+      obj.position.y = obj.userData.baseY + Math.sin(t * obj.userData.speed + obj.userData.phase) * 3;
+      obj.rotation.z = Math.sin(t * obj.userData.speed * 0.7) * 0.06;
+    } else if(type==='airplane'){
+      obj.position.x += obj.userData.speed;
+      if(obj.position.x > obj.userData.range) obj.position.x = -obj.userData.range;
+    } else if(type==='helicopter'){
+      // 旋回しながら移動
+      obj.position.x += obj.userData.speedX;
+      obj.position.z += obj.userData.speedZ;
+      obj.position.y  = obj.userData.baseY + Math.sin(t*0.8 + obj.userData.phase)*1.5;
+      // 範囲外に出たら折り返し
+      if(Math.abs(obj.position.x) > obj.userData.range){ obj.userData.speedX *= -1; obj.rotation.y += Math.PI; }
+      if(Math.abs(obj.position.z) > obj.userData.range*0.6){ obj.userData.speedZ *= -1; }
+      // ローター回転
+      obj.children.forEach(c=>{
+        if(c.name==='mRotor') c.rotation.y += 0.35;
+        if(c.name==='tRotor') c.rotation.x += 0.5;
+      });
+    } else if(type==='birds'){
+      // 群れが横移動
+      obj.position.x += obj.userData.speedX;
+      obj.position.y  = obj.userData.baseY + Math.sin(t*0.4 + obj.userData.phase)*2;
+      if(obj.position.x > obj.userData.range) obj.position.x = -obj.userData.range;
+      // 各鳥の羽ばたき
+      obj.children.forEach((bird, bi)=>{
+        const wp = (bird.userData.wPhase||0) + t*4.5;
+        bird.children.forEach(c=>{
+          if(c.name && c.name.startsWith('wing_')){
+            const side = c.name==='wing_1' ? 1 : -1;
+            c.rotation.x = side * (0.3 + Math.sin(wp)*0.5);
+          }
+        });
+      });
+    }
+  });
+
+  // 地下鉄アニメーション
+  subwayObjects.forEach(train=>{
+    train.position.x += train.userData.speed;
+    if(train.position.x > train.userData.range) train.position.x = -train.userData.range;
+  });
+
+  controls.update();
+  renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>
